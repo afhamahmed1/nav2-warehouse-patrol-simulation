@@ -44,7 +44,7 @@ def test_the_laser_fits_the_map_only_at_the_right_place(pose):
     x, y, yaw = pose
     points = scan(pose)
     assert LOCATOR.fit(pose, points) > 0.8
-    assert LOCATOR.fit((x + 0.3, y + 0.3, yaw), points) < LOST_BELOW
+    assert LOCATOR.fit((x + 0.5, y + 0.5, yaw), points) < LOST_BELOW
     assert LOCATOR.fit((x, y, yaw + 0.3), points) < LOST_BELOW
 
 

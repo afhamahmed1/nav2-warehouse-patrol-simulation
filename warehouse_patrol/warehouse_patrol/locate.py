@@ -12,11 +12,12 @@ from warehouse_patrol.build_world import make_walls
 
 CELL = 0.025  # metres per square in the table of distances
 EDGE = 1.0  # metres the table covers outside the floor
-NEAR = 0.1  # a laser point this close to a mapped surface fits the map, in metres
+NEAR = 0.15  # a laser point this close to a mapped surface fits the map, in metres
 
-# Measured in simulation: at least 0.67 of the points fit when the robot knows where it is,
-# even beside the forklift. About 0.6 fit when it is 0.15 to 0.3 m off.
-LOST_BELOW = 0.65
+# The robot may be lost if a smaller share of the points than this fits. Chosen from 7,000
+# scans recorded in simulation: it caught every one taken more than 0.5 m from where Nav2
+# thought the robot was, and 1 in 1,000 of those taken less than 0.15 m away.
+LOST_BELOW = 0.7
 
 # This warehouse looks the same after half a turn, so the laser alone cannot always tell two
 # places apart. These favour places near the guess: points lost per metre and per radian away.

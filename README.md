@@ -104,10 +104,11 @@ Comparing the robot's estimate with its true position in the simulator, over fou
 
 ### Why the forklift stops for the robot
 
-On a harder route that runs along the forklift's track, the robot reached 15 of 15 waypoints. With the forklift's safety stop turned off, it managed 7 of 15. After the first bump, its position estimate was typically 3 m off and never recovered.
+On a harder route that runs along the forklift's track, the robot made 15 trips without a bump. With the forklift's safety stop turned off, there were 2 or 3 bumps in every 15 trips, over three runs. In one of those runs, a bump left the robot's position estimate about 3 m off.
 
 ### Known limitations
 
+- An error of up to about half a metre along an aisle can go unnoticed, because the shelves look the same all the way along.
 - From the middle, aisles 1 and 2 look the same to the laser. A lost robot can pick the wrong one, and only notices once it drives out.
 - The warehouse also looks the same after half a turn. If the robot is picked up and turned around by more than about a quarter turn, it can mistake one side of the building for the other.
 - A trip is only confirmed as `reached` because the simulator knows the true position. A real robot would need another way to check, such as markers on the floor.
