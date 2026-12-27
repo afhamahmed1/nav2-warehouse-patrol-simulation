@@ -59,48 +59,64 @@ class Recorder:
         self.trails.append([])
 
 
-def drive_once(navigator, waypoint, is_late, recorder, watcher):
-    """Send one goal to Nav2. Returns None if the robot had to stop because it was lost."""
+def drive_once(navigator, waypoint, should_stop, recorder):
+    """Send one goal to Nav2. Returns 'reached', 'failed' or 'stopped'."""
     if not navigator.goToPose(to_pose(navigator, waypoint.x, waypoint.y, waypoint.yaw)):
         return 'failed'
 
-    stopped = lost = False
+    stopped = False
     while not navigator.isTaskComplete():
         recorder.add_to_trail(navigator.getFeedback())
-        if not stopped and (is_late() or watcher.is_lost()):
-            stopped, lost = True, not is_late()
+        if not stopped and should_stop():
+            stopped = True
             navigator.cancelTask()
 
     # Checked first: the robot may arrive just as it is told to stop
     if navigator.getResult() == TaskResult.SUCCEEDED:
         return 'reached'
-    if lost:
-        return None
-    return 'timeout' if stopped else 'failed'
+    return 'stopped' if stopped else 'failed'
 
 
-def drive_to(navigator, waypoint, timeout, recorder, watcher):
-    """Drive to a waypoint, finding the robot again if it gets lost. Returns the result."""
+def find_robot(navigator, recorder, watcher):
+    """Correct Nav2's idea of where the robot is."""
+    log = navigator.get_logger()
+    log.warning('The laser does not match the map. Finding the robot.')
+    metres = watcher.recover()
+    if metres is None:
+        log.warning('Nowhere on the map fits. Trying again.')
+    else:
+        log.info(f'Found it, {metres:.2f} m from where Nav2 thought')
+        recorder.add_correction()
+
+
+def drive_to(navigator, waypoint, lookout, timeout, recorder, watcher):
+    """
+    Drive to a waypoint, finding the robot again if it gets lost.
+
+    Nav2 can only say that it thinks it arrived. If the robot may be somewhere that looks the
+    same, it heads for the lookout until it is certain, then comes back.
+    """
     clock = navigator.get_clock()
     started = clock.now()
 
     def is_late():
         return (clock.now() - started).nanoseconds / 1e9 > timeout
 
-    while True:
-        result = drive_once(navigator, waypoint, is_late, recorder, watcher)
-        # Nav2 can only say that it thinks it arrived, so check that against the laser
-        if result == 'timeout' or (result and watcher.knows_position()):
+    def off_course():
+        return is_late() or watcher.is_lost()
+
+    while not is_late():
+        if watcher.is_lost():
+            find_robot(navigator, recorder, watcher)
+            continue
+        result = drive_once(navigator, waypoint, off_course, recorder)
+        if result == 'stopped' or not watcher.knows_position():
+            continue
+        if result == 'failed' or watcher.certain:
             return result
-        if is_late():
-            return 'timeout'
-        navigator.get_logger().warning('The laser does not match the map. Finding the robot.')
-        metres = watcher.recover()
-        if metres is None:
-            navigator.get_logger().warning('Nowhere on the map fits. Trying again.')
-        else:
-            navigator.get_logger().info(f'Found it, {metres:.2f} m from where Nav2 thought')
-            recorder.add_correction()
+        navigator.get_logger().info('Another place looks the same from here. Driving on to check.')
+        drive_once(navigator, lookout, lambda: off_course() or watcher.certain, recorder)
+    return 'timeout'
 
 
 def main():
@@ -135,7 +151,7 @@ def main():
             log.info(f'Lap {lap}: driving to {waypoint.name}')
         recorder.start_leg()
         started = clock.now()
-        result = drive_to(navigator, waypoint, route.timeout, recorder, watcher)
+        result = drive_to(navigator, waypoint, start, route.timeout, recorder, watcher)
         seconds = (clock.now() - started).nanoseconds / 1e9
         x, y, _ = true_pose()
         off_by = math.dist((x, y), (waypoint.x, waypoint.y))

@@ -1,6 +1,7 @@
 """Work out where the forklift should be. Plain Python, so it can be tested without ROS."""
 
 PAUSE = 2.0  # seconds spent waiting at each end
+GIVE_WAY = 5.0  # seconds to wait for the robot before backing off, so they cannot both be stuck
 STOP_AHEAD = 0.7  # stop if the robot's centre is this close in front, in metres
 STOP_BESIDE = 0.35  # or this close to the side of the forklift's path
 
@@ -14,6 +15,7 @@ class Track:
         self.y = forklift['y_min']
         self.direction = 1
         self.pause = 0.0
+        self.blocked = 0.0  # how long the robot has been in the way
 
     def is_blocked(self, robot):
         """Return True if the robot, given as (x, y), is in the forklift's way."""
@@ -27,7 +29,13 @@ class Track:
         """Move on by the given time and return the new y position."""
         if self.pause > 0:
             self.pause -= seconds
-        elif not self.is_blocked(robot):
+        elif self.is_blocked(robot):
+            self.blocked += seconds
+            if self.blocked > GIVE_WAY:
+                self.direction = -self.direction
+                self.blocked = 0.0
+        else:
+            self.blocked = 0.0
             self.y += self.direction * self.forklift['speed'] * seconds
             if not self.forklift['y_min'] < self.y < self.forklift['y_max']:
                 self.y = min(max(self.y, self.forklift['y_min']), self.forklift['y_max'])

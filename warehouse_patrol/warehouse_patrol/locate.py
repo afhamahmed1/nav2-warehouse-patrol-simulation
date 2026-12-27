@@ -23,6 +23,12 @@ LOST_BELOW = 0.7
 # places apart. These favour places near the guess: points lost per metre and per radian away.
 PER_METRE, PER_RADIAN = 0.02, 0.05
 
+# Another place is a rival if it is at least this far away and scores almost as well. In 120
+# recorded scans, the wrong aisle scored the same as the right one from inside it, and wrong
+# places scored at least 0.06 lower everywhere else.
+APART = 0.7  # metres
+ALMOST = 0.08
+
 
 class Locator:
     """Compares laser points with the walls and shelves on the map."""
@@ -67,7 +73,11 @@ class Locator:
         return float(self.compare(pose, points)[0][0])
 
     def search(self, guess, points):
-        """Return the pose where the laser points fit the map best."""
+        """
+        Return the pose where the laser points fit the map best, and whether that is certain.
+
+        It is not certain if another place, facing roughly the same way, fits almost as well.
+        """
         points = np.asarray(points)
 
         # Try the whole floor roughly, with a few of the points
@@ -80,7 +90,7 @@ class Locator:
         in_shelf = (np.abs(poses[:, None, :2] - self.centres) < self.halves + 0.1).all(axis=-1)
         poses = poses[~in_shelf.any(axis=1)]
         _, distance = self.compare(poses, points[::8])
-        poses = poses[np.argsort(distance)[:60]]
+        poses = poses[np.argsort(distance)[:150]]
 
         # Improve the most promising ones in smaller and smaller steps
         step = np.array([0.125, 0.125, math.radians(3.75)])
@@ -93,7 +103,11 @@ class Locator:
             step = step / 2
 
         fit, distance = self.compare(poses, points)
+        score = fit - distance
         metres = np.hypot(poses[:, 0] - guess[0], poses[:, 1] - guess[1])
         radians = np.abs((poses[:, 2] - guess[2] + math.pi) % (2 * math.pi) - math.pi)
-        score = fit - distance - PER_METRE * metres - PER_RADIAN * radians
-        return tuple(float(value) for value in poses[score.argmax()])
+        best = (score - PER_METRE * metres - PER_RADIAN * radians).argmax()
+
+        away = np.hypot(*(poses[:, :2] - poses[best, :2]).T)
+        rivals = (away > APART) & (radians < math.pi / 2) & (score > score[best] - ALMOST)
+        return tuple(float(value) for value in poses[best]), not rivals.any()

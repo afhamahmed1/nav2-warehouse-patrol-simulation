@@ -57,10 +57,10 @@ flowchart LR
 - `patrol.py` sends the robot to each waypoint, cancels any trip that takes too long, and records the result.
 - `mission.py` decides what happens after a failure. One failed waypoint is skipped. After two in a row, counting bumps, the robot returns to its starting point and the patrol ends.
 - Nav2 works out where the robot is, plans a path and drives it.
-- `position.py` checks every laser scan against the map. If they disagree for 2 seconds, the robot stops, `locate.py` searches the whole map for the place that fits best, and the robot carries on from there. It also checks each time Nav2 says the robot has arrived.
+- `position.py` checks every laser scan against the map. If they disagree for 2 seconds, the robot stops, `locate.py` searches the whole map for the place that fits best, and the robot carries on from there. It also checks each time Nav2 says the robot has arrived. If something may have moved the robot and another place looks the same, like the other aisle, it drives out to make certain before the waypoint counts.
 - `simulator.py` asks Gazebo where the robot really is. That is only used to check the results. The robot never sees it.
 - `build_world.py` makes the simulated warehouse and the robot's map from one file, so they always match. The orange boxes and the yellow forklift are left off the map on purpose, so the robot has to spot them with its laser.
-- `forklift.py` drives the forklift back and forth across the robot's route. It stops when the robot is right in front of it, like a real one with a safety sensor.
+- `forklift.py` drives the forklift back and forth across the robot's route. It stops when the robot is right in front of it, like a real one with a safety sensor. If the robot does not move for 5 seconds, it backs off.
 
 ## Change it
 
@@ -109,7 +109,7 @@ On a harder route that runs along the forklift's track, the robot made 15 trips 
 ### Known limitations
 
 - An error of up to about half a metre along an aisle can go unnoticed, because the shelves look the same all the way along.
-- From the middle, aisles 1 and 2 look the same to the laser. A lost robot can pick the wrong one, and only notices once it drives out.
+- From inside, aisles 1 and 2 look exactly the same to the laser. The robot notices if it is moved from one to the other, because its position estimate jumps. It would not notice a move that is exactly sideways, until it drives out.
 - The warehouse also looks the same after half a turn. If the robot is picked up and turned around by more than about a quarter turn, it can mistake one side of the building for the other.
 - A trip is only confirmed as `reached` because the simulator knows the true position. A real robot would need another way to check, such as markers on the floor.
 

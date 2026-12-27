@@ -59,6 +59,14 @@ def test_the_forklift_does_not_make_the_robot_think_it_is_lost():
     ((-4.0, -3.0, 0.0), (-2.0, -1.0, 1.0)),
 ])
 def test_a_lost_robot_is_found(pose, guess):
-    x, y, yaw = LOCATOR.search(guess, scan(pose, FORKLIFT))
+    (x, y, yaw), certain = LOCATOR.search(guess, scan(pose, FORKLIFT))
     assert math.dist((x, y), pose[:2]) < 0.1
     assert math.cos(yaw - pose[2]) > 0.99
+    assert certain
+
+
+@pytest.mark.parametrize('y', [-1.0, 1.0])
+def test_the_robot_is_not_certain_which_aisle_it_is_in(y):
+    pose = (-0.5, y, 0.0)
+    _, certain = LOCATOR.search(pose, scan(pose))
+    assert not certain

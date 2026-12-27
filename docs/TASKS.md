@@ -15,7 +15,7 @@ Do these in order. Commit after each one, with a message saying what changed and
 Pick at least one, build it, and write a test for it.
 
 - [ ] **Keep a safer distance from the forklift.** Check the `closest` column: how near does the robot get? Try to increase it without making the lap much slower.
-- [ ] **Tell the two aisles apart.** Aisles 1 and 2 look the same to the laser from the middle, so a lost robot can pick the wrong one until it drives out. Find a way to notice when two places fit almost equally well, and look around before choosing. Start with `search` in `locate.py`.
+- [ ] **Tell the two halves of the building apart.** The map looks the same after half a turn, so a robot that is picked up and turned around can mistake one side for the other. Add something to `layout.yaml` that breaks the symmetry, such as a pillar, and rebuild the map. Then show that `search` in `locate.py` gets it right from any direction.
 - [ ] **Go back for missed waypoints.** Today a failed waypoint is skipped until the next lap. Try it once more at the end of the lap instead. Start in `mission.py`.
 - [ ] **Give the robot a battery.** Use up charge as it drives, and send it to the dock to recharge before it runs out.
 - [ ] **Add a second robot.** This is the hardest one. Nav2 has an example with two robots to learn from.
