@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 from ament_index_python.packages import get_package_share_directory
-from nav2_simple_commander.robot_navigator import BasicNavigator, TaskResult
+from nav2_simple_commander.robot_navigator import TaskResult
 from nav_msgs.msg import Odometry
 import rclpy
 from rclpy.logging import LoggingSeverity
@@ -13,6 +13,7 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 from warehouse_patrol.build_world import load_layout
 from warehouse_patrol.mission import RETURN, run_patrol
+from warehouse_patrol.navigator import Navigator
 from warehouse_patrol.picture import draw
 from warehouse_patrol.position import PositionWatcher, to_pose
 from warehouse_patrol.results import judge, Leg, save_csv, summary
@@ -105,7 +106,7 @@ def drive_to(navigator, waypoint, timeout, recorder, watcher):
 def main():
     """Run the patrol. Exits with 1 if any waypoint was not reached safely."""
     rclpy.init()
-    navigator = BasicNavigator('patrol')
+    navigator = Navigator('patrol')
     log = navigator.get_logger()
 
     config = Path(get_package_share_directory('warehouse_patrol'), 'config')
