@@ -4,7 +4,7 @@ A simulated robot that patrols a warehouse, avoiding a moving forklift and other
 
 ![The robot driving a lap: Gazebo on the left, the robot's map on the right](docs/demo.gif)
 
-*One lap, sped up. Left: the simulated warehouse. Right: what the robot knows, with its planned path in green and laser readings in red.*
+*One lap, sped up. Left: the simulated warehouse, with the moving forklift in yellow. Right: what the robot knows, with its planned path in green and laser readings in red.*
 
 ## Run it
 
@@ -70,7 +70,41 @@ Python and config edits take effect on the next run. Run `docker compose build` 
 
 ## Results
 
-A five-lap test of this version is running. The results will go here.
+Four laps with the forklift moving, limited to about 2 CPU cores and no graphics card. The robot reached 20 of 20 waypoints without a bump:
+
+| Waypoint | Reached | Average time | Slowest | Closest to an obstacle |
+|---|---|---|---|---|
+| loading_bay | 4 of 4 | 19.9 s | 21.4 s | 0.75 m |
+| aisle_1 | 4 of 4 | 13.4 s | 13.5 s | 0.33 m |
+| aisle_2 | 4 of 4 | 24.0 s | 28.8 s | 0.36 m |
+| packing_area | 4 of 4 | 15.3 s | 15.5 s | 0.63 m |
+| dock | 4 of 4 | 34.9 s | 35.0 s | 0.76 m |
+
+![A map of the warehouse with the robot's route drawn in green over four laps](docs/route.svg)
+
+*The route picture from those four laps. The yellow strip is the forklift's track. In some laps the robot went the other way around the shelves to avoid it.*
+
+Times are in simulated seconds. "Closest" is measured from the laser. The robot's corners are 0.19 m from it. Four laps is too few to say how reliable the robot is. See [docs/TASKS.md](docs/TASKS.md) for the planned 50-lap test.
+
+### Finding a hidden position error
+
+After the forklift was added, a test failed because the robot thought it was inside a shelf. The forklift is not on the map, so its side was probably being matched to a wall. The fix was to ignore laser beams that do not fit the map, use more beams and correct the position more often.
+
+Comparing the robot's estimate with its true position in the simulator, over four laps each:
+
+| | Nav2's default position settings | This project |
+|---|---|---|
+| Largest error | 0.46 m | 0.11 m |
+| Time more than 0.2 m off | 6.3% | 0% |
+
+### Why the forklift stops for the robot
+
+On a harder route that runs along the forklift's track, the robot reached 15 of 15 waypoints. With the forklift's safety stop turned off, it managed 7 of 15. After the first bump, its position estimate was typically 3 m off and never recovered.
+
+### Known limitations
+
+- `reached` means the robot *believes* it arrived. If its position estimate is wrong, the result can be wrong too.
+- A robot that gets badly lost does not find itself again.
 
 ## Credits
 

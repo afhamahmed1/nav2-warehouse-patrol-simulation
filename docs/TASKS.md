@@ -15,6 +15,7 @@ Do these in order. Commit after each one, with a message saying what changed and
 Pick at least one, build it, and write a test for it.
 
 - [ ] **Keep a safer distance from the forklift.** Check the `closest` column: how near does the robot get? Try to increase it without making the lap much slower.
+- [ ] **Recover when lost.** After a hard bump, the robot's position can be metres off, and it still reports waypoints as reached. Compare its estimate with the simulator's true position, then find a way to notice and fix it. Look up AMCL's `recovery_alpha_fast` and `recovery_alpha_slow` settings.
 - [ ] **Go back for missed waypoints.** Today a failed waypoint is skipped until the next lap. Try it once more at the end of the lap instead. Start in `mission.py`.
 - [ ] **Give the robot a battery.** Use up charge as it drives, and send it to the dock to recharge before it runs out.
 - [ ] **Add a second robot.** This is the hardest one. Nav2 has an example with two robots to learn from.
