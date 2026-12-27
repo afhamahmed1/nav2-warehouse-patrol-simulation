@@ -75,21 +75,34 @@ Python and config edits take effect on the next run. Run `docker compose build` 
 
 ## Results
 
-Four laps with the forklift moving, limited to about 2 CPU cores and no graphics card. The robot reached 20 of 20 waypoints without a bump:
+Ten laps with the forklift moving, limited to about 2 CPU cores and no graphics card. The robot reached 50 of 50 waypoints without a bump, and never thought it was lost when it was not:
 
 | Waypoint | Reached | Average time | Slowest | Closest to an obstacle |
 |---|---|---|---|---|
-| loading_bay | 4 of 4 | 19.9 s | 21.4 s | 0.75 m |
-| aisle_1 | 4 of 4 | 13.4 s | 13.5 s | 0.33 m |
-| aisle_2 | 4 of 4 | 24.0 s | 28.8 s | 0.36 m |
-| packing_area | 4 of 4 | 15.3 s | 15.5 s | 0.63 m |
-| dock | 4 of 4 | 34.9 s | 35.0 s | 0.76 m |
+| loading_bay | 10 of 10 | 20.9 s | 22.6 s | 0.74 m |
+| aisle_1 | 10 of 10 | 14.8 s | 15.2 s | 0.33 m |
+| aisle_2 | 10 of 10 | 25.6 s | 31.8 s | 0.25 m |
+| packing_area | 10 of 10 | 16.9 s | 18.6 s | 0.62 m |
+| dock | 10 of 10 | 36.9 s | 38.8 s | 0.47 m |
 
-![A map of the warehouse with the robot's route drawn in green over four laps](docs/route.svg)
+![A map of the warehouse with the robot's route drawn in green over five laps](docs/route.svg)
 
-*The route picture from those four laps. The yellow strip is the forklift's track. In some laps the robot went the other way around the shelves to avoid it.*
+*The route picture from five of those laps. The yellow strip is the forklift's track. In some laps the robot went the other way around the shelves to avoid it.*
 
-Times are in simulated seconds. "Closest" is measured from the laser. The robot's corners are 0.19 m from it. Four laps is too few to say how reliable the robot is. See [docs/TASKS.md](docs/TASKS.md) for the planned 50-lap test.
+Times are in simulated seconds. "Closest" is measured from the laser. The robot's corners are 0.19 m from it. Ten laps is too few to say how reliable the robot is. See [docs/TASKS.md](docs/TASKS.md) for the planned 50-lap test.
+
+### Finding itself after being moved
+
+Two tests pick the robot up while it drives and put it down somewhere else, without telling it:
+
+| Test | | Waypoints really reached | Said it arrived, but was elsewhere |
+|---|---|---|---|
+| Put down 1 to 3 m away, every 40 seconds | Without the position check | 2 of 15 | 1 |
+| | With it | 14 of 15 | 1 |
+| Moved from aisle 1 to aisle 2, five times | Without the aisle check | 21 of 25 | 4 |
+| | With it | 25 of 25 | 0 |
+
+In the first test, the robot found itself after all 9 moves. The one false arrival was a matter of timing: the robot was picked up less than a second after it got there.
 
 ### Finding a hidden position error
 
