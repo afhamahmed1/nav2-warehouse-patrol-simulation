@@ -4,7 +4,7 @@ A simulated robot that patrols a warehouse, avoiding a moving forklift, a worker
 
 ![The robot driving a lap: Gazebo on the left, the robot's map on the right](docs/demo.gif)
 
-*One lap, sped up. Left: the simulated warehouse, with the moving forklift in yellow. Right: what the robot knows, with its planned path in green and laser readings in red.*
+*One lap, sped up. Left: the simulated warehouse, with the forklift in yellow, the worker in purple and accidents in red. Right: what the robot knows, with its planned path in green and laser readings in red.*
 
 ## Run it
 
@@ -80,34 +80,25 @@ Python and config edits take effect on the next run. Run `docker compose build` 
 
 ## Results
 
-Ten laps with the forklift moving, limited to about 2 CPU cores and no graphics card. The robot reached 50 of 50 waypoints without a bump, and never thought it was lost when it was not:
+Twelve laps with everything switched on, limited to about 2 CPU cores and no graphics card. There were four runs of three laps, each with a different order of accidents (`seed` 1 to 4). The robot reached **83 of 84 waypoints through 107 accidents**, without a bump:
 
 | Waypoint | Reached | Average time | Slowest | Closest to an obstacle |
 |---|---|---|---|---|
-| loading_bay | 10 of 10 | 20.9 s | 22.6 s | 0.74 m |
-| aisle_1 | 10 of 10 | 14.8 s | 15.2 s | 0.33 m |
-| aisle_2 | 10 of 10 | 25.6 s | 31.8 s | 0.25 m |
-| packing_area | 10 of 10 | 16.9 s | 18.6 s | 0.62 m |
-| dock | 10 of 10 | 36.9 s | 38.8 s | 0.47 m |
+| loading_bay | 12 of 12 | 37.0 s | 46.5 s | 0.59 m |
+| aisle_1 | 12 of 12 | 31.2 s | 58.4 s | 0.31 m |
+| aisle_2 | 12 of 12 | 11.0 s | 23.0 s | 0.65 m |
+| aisle_3 | 12 of 12 | 28.6 s | 37.0 s | 0.36 m |
+| packing_room | 12 of 12 | 50.5 s | 73.1 s | 0.31 m |
+| north_wall | 11 of 12 | 32.1 s | 41.8 s | 0.40 m |
+| dock | 12 of 12 | 36.7 s | 56.4 s | 0.41 m |
 
-![A map of the warehouse with the robot's route drawn in green over five laps](docs/route.svg)
+The one miss was a matter of timing. The robot was at the waypoint, and was knocked 1 m away less than a second before it reported arriving.
 
-*The route picture from five of those laps. The yellow strip is the forklift's track. In some laps the robot went the other way around the shelves to avoid it.*
+![A map of the warehouse with the robot's route drawn in green over three laps](docs/route.svg)
 
-Times are in simulated seconds. "Closest" is measured from the laser. The robot's corners are 0.19 m from it. Ten laps is too few to say how reliable the robot is. See [docs/TASKS.md](docs/TASKS.md) for the planned 50-lap test.
+*Three of those laps. Yellow strips are where the forklift and the worker go, and dashed red boxes are where things fall. The robot went the long way around when aisle 1 or the packing room's west door was blocked.*
 
-### Finding itself after being moved
-
-Two tests pick the robot up while it drives and put it down somewhere else, without telling it:
-
-| Test | | Waypoints really reached | Said it arrived, but was elsewhere |
-|---|---|---|---|
-| Put down 1 to 3 m away, every 40 seconds | Without the position check | 2 of 15 | 1 |
-| | With it | 14 of 15 | 1 |
-| Moved from aisle 1 to aisle 2, five times | Without the aisle check | 21 of 25 | 4 |
-| | With it | 25 of 25 | 0 |
-
-In the first test, the robot found itself after all 9 moves. The one false arrival was a matter of timing: the robot was picked up less than a second after it got there.
+Times are in simulated seconds. "Closest" is measured from the laser. The robot's corners are 0.19 m from it. Twelve laps is too few to say how reliable the robot is. See [docs/TASKS.md](docs/TASKS.md) for the planned 50-lap test.
 
 ### What can go wrong
 
@@ -120,20 +111,26 @@ In the first test, the robot found itself after all 9 moves. The one false arriv
 | `laser_fails` | No laser readings for 8 seconds | Stop, then carry on when they return |
 | `robot_is_knocked` | The robot is pushed up to 1 m and turned up to 60 degrees, without its wheels noticing | Notice, and correct its position |
 
-### Finding a hidden position error
+### Finding itself anywhere
 
-After the forklift was added, a test failed because the robot thought it was inside a shelf. The forklift is not on the map, so its side was probably being matched to a wall. The fix was to ignore laser beams that do not fit the map, use more beams and correct the position more often.
+With `kidnap:=true`, the robot is picked up every 60 seconds and put down somewhere else in the building, facing any way. Over three laps it was moved 12 times, up to 9 m away and turned by up to 179 degrees. It found itself every time and reached 21 of 21 waypoints.
 
-Comparing the robot's estimate with its true position in the simulator, over four laps each:
+It works because no two places in the building look the same to the laser. That was not true of the first, smaller warehouse. Its aisles were identical, and so were its two halves, so the robot could "arrive" in the wrong aisle.
+
+### Lessons from the first warehouse
+
+These were measured in the smaller version, before the accidents were added.
+
+**A hidden position error.** After the forklift was added, a test failed because the robot thought it was inside a shelf. The forklift is not on the map, so its side was probably being matched to a wall. The fix was to ignore laser beams that do not fit the map, use more beams and correct the position more often. Comparing the robot's estimate with its true position over four laps each:
 
 | | Nav2's default position settings | This project |
 |---|---|---|
 | Largest error | 0.46 m | 0.11 m |
 | Time more than 0.2 m off | 6.3% | 0% |
 
-### Why the forklift stops for the robot
+**Why the forklift stops for the robot.** On a harder route that runs along the forklift's track, the robot made 15 trips without a bump. With the forklift's safety stop turned off, there were 2 or 3 bumps in every 15 trips, over three runs. In one of those runs, a bump left the robot's position estimate about 3 m off.
 
-On a harder route that runs along the forklift's track, the robot made 15 trips without a bump. With the forklift's safety stop turned off, there were 2 or 3 bumps in every 15 trips, over three runs. In one of those runs, a bump left the robot's position estimate about 3 m off.
+**Why the robot checks where it is.** When it was picked up and moved every 40 seconds, the robot reached 14 of 15 waypoints with the check, and 2 of 15 without it.
 
 ### Known limitations
 
