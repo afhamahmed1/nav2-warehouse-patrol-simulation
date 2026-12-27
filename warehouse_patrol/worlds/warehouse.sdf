@@ -33,98 +33,306 @@
     </model>
     <model name="wall_south">
       <static>true</static>
-      <pose>0.0 -4.1 0.5 0 0 0</pose>
+      <pose>0.0 -7.1 0.5 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>10.4 0.2 1.0</size></box></geometry>
+          <geometry><box><size>20.4 0.2 1.0</size></box></geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>10.4 0.2 1.0</size></box></geometry>
+          <geometry><box><size>20.4 0.2 1.0</size></box></geometry>
           <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material>
         </visual>
       </link>
     </model>
     <model name="wall_north">
       <static>true</static>
-      <pose>0.0 4.1 0.5 0 0 0</pose>
+      <pose>0.0 7.1 0.5 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>10.4 0.2 1.0</size></box></geometry>
+          <geometry><box><size>20.4 0.2 1.0</size></box></geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>10.4 0.2 1.0</size></box></geometry>
+          <geometry><box><size>20.4 0.2 1.0</size></box></geometry>
           <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material>
         </visual>
       </link>
     </model>
     <model name="wall_west">
       <static>true</static>
-      <pose>-5.1 0.0 0.5 0 0 0</pose>
+      <pose>-10.1 0.0 0.5 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>0.2 8.4 1.0</size></box></geometry>
+          <geometry><box><size>0.2 14.4 1.0</size></box></geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>0.2 8.4 1.0</size></box></geometry>
+          <geometry><box><size>0.2 14.4 1.0</size></box></geometry>
           <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material>
         </visual>
       </link>
     </model>
     <model name="wall_east">
       <static>true</static>
-      <pose>5.1 0.0 0.5 0 0 0</pose>
+      <pose>10.1 0.0 0.5 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>0.2 8.4 1.0</size></box></geometry>
+          <geometry><box><size>0.2 14.4 1.0</size></box></geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>0.2 8.4 1.0</size></box></geometry>
+          <geometry><box><size>0.2 14.4 1.0</size></box></geometry>
           <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material>
         </visual>
       </link>
     </model>
-    <model name="shelf_south">
+    <model name="packing_south_a">
       <static>true</static>
-      <pose>0.0 -2.0 0.75 0 0 0</pose>
+      <pose>6.0 2.5 0.75 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>5.0 0.6 1.5</size></box></geometry>
+          <geometry><box><size>2.0 0.2 1.5</size></box></geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>5.0 0.6 1.5</size></box></geometry>
+          <geometry><box><size>2.0 0.2 1.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="packing_south_b">
+      <static>true</static>
+      <pose>9.2 2.5 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>1.6 0.2 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>1.6 0.2 1.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="packing_west_a">
+      <static>true</static>
+      <pose>5.0 3.7 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.2 2.6 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 2.6 1.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="packing_west_b">
+      <static>true</static>
+      <pose>5.0 6.7 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.2 0.6 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 0.6 1.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="shelf_1">
+      <static>true</static>
+      <pose>-2.0 -4.0 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>8.0 0.6 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>8.0 0.6 1.5</size></box></geometry>
           <material><ambient>0.15 0.35 0.65 1</ambient><diffuse>0.15 0.35 0.65 1</diffuse></material>
         </visual>
       </link>
     </model>
-    <model name="shelf_middle">
+    <model name="shelf_2_west">
       <static>true</static>
-      <pose>0.0 0.0 0.75 0 0 0</pose>
+      <pose>-4.25 -2.0 0.75 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>5.0 0.6 1.5</size></box></geometry>
+          <geometry><box><size>3.5 0.6 1.5</size></box></geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>5.0 0.6 1.5</size></box></geometry>
+          <geometry><box><size>3.5 0.6 1.5</size></box></geometry>
           <material><ambient>0.15 0.35 0.65 1</ambient><diffuse>0.15 0.35 0.65 1</diffuse></material>
         </visual>
       </link>
     </model>
-    <model name="shelf_north">
+    <model name="shelf_2_east">
       <static>true</static>
-      <pose>0.0 2.0 0.75 0 0 0</pose>
+      <pose>1.1 -2.0 0.75 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>5.0 0.6 1.5</size></box></geometry>
+          <geometry><box><size>3.8 0.6 1.5</size></box></geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>5.0 0.6 1.5</size></box></geometry>
+          <geometry><box><size>3.8 0.6 1.5</size></box></geometry>
           <material><ambient>0.15 0.35 0.65 1</ambient><diffuse>0.15 0.35 0.65 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="shelf_3">
+      <static>true</static>
+      <pose>-1.5 0.0 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>7.0 0.6 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>7.0 0.6 1.5</size></box></geometry>
+          <material><ambient>0.15 0.35 0.65 1</ambient><diffuse>0.15 0.35 0.65 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="shelf_4_west">
+      <static>true</static>
+      <pose>-4.75 2.0 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>2.5 0.6 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>2.5 0.6 1.5</size></box></geometry>
+          <material><ambient>0.15 0.35 0.65 1</ambient><diffuse>0.15 0.35 0.65 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="shelf_4_east">
+      <static>true</static>
+      <pose>0.6 2.0 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>4.8 0.6 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>4.8 0.6 1.5</size></box></geometry>
+          <material><ambient>0.15 0.35 0.65 1</ambient><diffuse>0.15 0.35 0.65 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="office">
+      <static>true</static>
+      <pose>8.5 -5.75 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>3.0 2.5 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>3.0 2.5 1.5</size></box></geometry>
+          <material><ambient>0.45 0.5 0.45 1</ambient><diffuse>0.45 0.5 0.45 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="conveyor">
+      <static>true</static>
+      <pose>8.05 4.5 0.3 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>2.5 0.6 0.6</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>2.5 0.6 0.6</size></box></geometry>
+          <material><ambient>0.45 0.5 0.45 1</ambient><diffuse>0.45 0.5 0.45 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="charger">
+      <static>true</static>
+      <pose>-9.75 -5.5 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.5 1.0 1.0</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.5 1.0 1.0</size></box></geometry>
+          <material><ambient>0.45 0.5 0.45 1</ambient><diffuse>0.45 0.5 0.45 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="cabinet_1">
+      <static>true</static>
+      <pose>-4.6 -3.6 0.6 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.8 0.2 1.2</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.8 0.2 1.2</size></box></geometry>
+          <material><ambient>0.45 0.5 0.45 1</ambient><diffuse>0.45 0.5 0.45 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="cabinet_2">
+      <static>true</static>
+      <pose>-2.6 -0.4 0.6 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.8 0.2 1.2</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.8 0.2 1.2</size></box></geometry>
+          <material><ambient>0.45 0.5 0.45 1</ambient><diffuse>0.45 0.5 0.45 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="pillar_1">
+      <static>true</static>
+      <pose>5.2 -2.0 1.0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.4 0.4 2.0</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.4 0.4 2.0</size></box></geometry>
+          <material><ambient>0.45 0.5 0.45 1</ambient><diffuse>0.45 0.5 0.45 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="pillar_2">
+      <static>true</static>
+      <pose>7.8 -0.4 1.0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.4 0.4 2.0</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.4 0.4 2.0</size></box></geometry>
+          <material><ambient>0.45 0.5 0.45 1</ambient><diffuse>0.45 0.5 0.45 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="pillar_3">
+      <static>true</static>
+      <pose>-8.8 0.5 1.0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.4 0.4 2.0</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.4 0.4 2.0</size></box></geometry>
+          <material><ambient>0.45 0.5 0.45 1</ambient><diffuse>0.45 0.5 0.45 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="pillar_4">
+      <static>true</static>
+      <pose>-3.0 6.8 1.0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.4 0.4 2.0</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.4 0.4 2.0</size></box></geometry>
+          <material><ambient>0.45 0.5 0.45 1</ambient><diffuse>0.45 0.5 0.45 1</diffuse></material>
         </visual>
       </link>
     </model>
     <model name="dropped_box">
       <static>true</static>
-      <pose>1.2 -1.4 0.25 0 0 0</pose>
+      <pose>0.5 -3.35 0.25 0 0 0</pose>
       <link name="link">
         <collision name="collision">
           <geometry><box><size>0.4 0.4 0.5</size></box></geometry>
@@ -137,7 +345,7 @@
     </model>
     <model name="parked_pallet">
       <static>true</static>
-      <pose>-1.3 1.4 0.25 0 0 0</pose>
+      <pose>-3.0 1.4 0.25 0 0 0</pose>
       <link name="link">
         <collision name="collision">
           <geometry><box><size>0.4 0.4 0.5</size></box></geometry>
@@ -148,8 +356,60 @@
         </visual>
       </link>
     </model>
+    <model name="trolley">
+      <static>true</static>
+      <pose>2.0 4.0 0.45 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.8 0.5 0.9</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.8 0.5 0.9</size></box></geometry>
+          <material><ambient>0.85 0.45 0.1 1</ambient><diffuse>0.85 0.45 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="crate">
+      <static>true</static>
+      <pose>6.15 -3.35 0.3 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.4 0.4 0.6</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.4 0.4 0.6</size></box></geometry>
+          <material><ambient>0.85 0.45 0.1 1</ambient><diffuse>0.85 0.45 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="ladder">
+      <static>true</static>
+      <pose>-6.8 -6.6 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.8 0.3 1.8</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.8 0.3 1.8</size></box></geometry>
+          <material><ambient>0.85 0.45 0.1 1</ambient><diffuse>0.85 0.45 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="barrel">
+      <static>true</static>
+      <pose>9.4 1.2 0.45 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.5 0.5 0.9</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.5 0.5 0.9</size></box></geometry>
+          <material><ambient>0.85 0.45 0.1 1</ambient><diffuse>0.85 0.45 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
     <model name="forklift">
-      <pose>-3.6 -1.5 0.42000000000000004 0 0 0</pose>
+      <pose>-7.3 -3.0 0.42000000000000004 0 0 0</pose>
       <link name="body">
         <inertial>
           <mass>100</mass>
@@ -167,8 +427,8 @@
         <parent>world</parent>
         <child>body</child>
         <axis>
-          <xyz>0 1 0</xyz>
-          <limit><lower>0</lower><upper>4.0</upper></limit>
+          <xyz>0.0 1.0 0</xyz>
+          <limit><lower>0</lower><upper>7.5</upper></limit>
         </axis>
       </joint>
       <plugin filename="gz-sim-joint-position-controller-system"
@@ -176,7 +436,38 @@
         <joint_name>rail</joint_name>
         <topic>/forklift/position</topic>
         <use_velocity_commands>true</use_velocity_commands>
-        <cmd_max>0.22</cmd_max>
+        <cmd_max>0.275</cmd_max>
+      </plugin>
+    </model>
+    <model name="worker">
+      <pose>-6.0 5.4 0.87 0 0 0</pose>
+      <link name="body">
+        <inertial>
+          <mass>100</mass>
+          <inertia><ixx>10</ixx><iyy>10</iyy><izz>10</izz></inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>0.4 0.4 1.7</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.4 0.4 1.7</size></box></geometry>
+          <material><ambient>0.7 0.2 0.5 1</ambient><diffuse>0.7 0.2 0.5 1</diffuse></material>
+        </visual>
+      </link>
+      <joint name="rail" type="prismatic">
+        <parent>world</parent>
+        <child>body</child>
+        <axis>
+          <xyz>1.0 0.0 0</xyz>
+          <limit><lower>0</lower><upper>9.0</upper></limit>
+        </axis>
+      </joint>
+      <plugin filename="gz-sim-joint-position-controller-system"
+              name="gz::sim::systems::JointPositionController">
+        <joint_name>rail</joint_name>
+        <topic>/worker/position</topic>
+        <use_velocity_commands>true</use_velocity_commands>
+        <cmd_max>0.44</cmd_max>
       </plugin>
     </model>
   </world>

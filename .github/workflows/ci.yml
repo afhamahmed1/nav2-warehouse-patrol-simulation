@@ -14,7 +14,7 @@ jobs:
       - name: Fast tests
         run: docker compose run --rm test
       - name: One simulated patrol
-        run: timeout 900 docker compose run --rm headless
+        run: timeout 900 docker compose run --rm headless seed:=1
       - name: Save the results and route picture
         if: always()
         uses: actions/upload-artifact@v4

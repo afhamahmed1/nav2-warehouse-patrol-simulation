@@ -102,24 +102,26 @@ def generate_launch_description():
         condition=IfCondition(gui),
     )
 
-    # Without these the forklift stays parked at the south end of its track.
-    moving = IfCondition(LaunchConfiguration('forklift'))
-    forklift = Node(
+    # Without this the forklift and the worker stand still.
+    traffic = Node(
         package='warehouse_patrol',
-        executable='forklift',
+        executable='traffic',
         arguments=[str(here / 'config' / 'layout.yaml')],
         parameters=[{'use_sim_time': True}],
-        condition=moving,
+        condition=IfCondition(LaunchConfiguration('traffic')),
     )
-    forklift_bridge = Node(
-        package='ros_gz_bridge',
-        executable='parameter_bridge',
-        name='forklift_bridge',
-        arguments=['/forklift/position@std_msgs/msg/Float64]gz.msgs.Double'],
-        condition=moving,
+    accidents = Node(
+        package='warehouse_patrol',
+        executable='accidents',
+        output='screen',
+        parameters=[{
+            'use_sim_time': True,
+            'seed': ParameterValue(LaunchConfiguration('seed'), value_type=int),
+        }],
+        condition=IfCondition(LaunchConfiguration('accidents')),
     )
 
-    # A test: picks the robot up and puts it down somewhere else every 40 seconds.
+    # A test: picks the robot up and puts it down somewhere else every 60 seconds.
     kidnap = Node(
         package='warehouse_patrol',
         executable='kidnap',
@@ -147,7 +149,15 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('gui', default_value='true', description='Show Gazebo and RViz'),
         DeclareLaunchArgument('patrol', default_value='true', description='Start patrolling'),
-        DeclareLaunchArgument('forklift', default_value='true', description='Move the forklift'),
+        DeclareLaunchArgument(
+            'traffic', default_value='true', description='Move the forklift and the worker'
+        ),
+        DeclareLaunchArgument(
+            'accidents', default_value='true', description='Let things go wrong on the way'
+        ),
+        DeclareLaunchArgument(
+            'seed', default_value='0', description='Repeat the same accidents (0 for new ones)'
+        ),
         DeclareLaunchArgument(
             'kidnap', default_value='false', description='Keep moving the robot, as a test'
         ),
@@ -164,8 +174,8 @@ def generate_launch_description():
         robot_state_publisher,
         navigation,
         rviz,
-        forklift,
-        forklift_bridge,
+        traffic,
+        accidents,
         kidnap,
         patrol,
         stop_when_done,

@@ -11,6 +11,7 @@ import rclpy
 from rclpy.logging import LoggingSeverity
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
+from std_msgs.msg import String
 from warehouse_patrol.build_world import load_layout
 from warehouse_patrol.mission import RETURN, run_patrol
 from warehouse_patrol.navigator import Navigator
@@ -18,23 +19,25 @@ from warehouse_patrol.picture import draw
 from warehouse_patrol.position import PositionWatcher, to_pose
 from warehouse_patrol.results import judge, Leg, save_csv, summary
 from warehouse_patrol.route import load_route
-from warehouse_patrol.simulator import true_pose
+from warehouse_patrol.simulator import Simulator
 
 
 class Recorder:
-    """Measures one leg at a time: distance driven, nearest obstacle and the path taken."""
+    """Keeps notes on one leg at a time: distance, nearest obstacle, path and accidents."""
 
     def __init__(self, navigator):
         self.position = None
         self.start_leg()
         navigator.create_subscription(Odometry, 'odom', self.on_odom, 10)
         navigator.create_subscription(LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
+        navigator.create_subscription(String, 'accidents', self.on_accident, 10)
 
     def start_leg(self):
         """Forget the previous leg."""
         self.metres = 0.0
         self.closest = math.inf
         self.trails = [[]]  # a new one starts whenever the robot's position is corrected
+        self.accidents = []
 
     def on_odom(self, message):
         """Add the distance moved since the last wheel reading."""
@@ -47,6 +50,10 @@ class Recorder:
         """Remember the shortest valid laser reading. Beams that hit nothing are infinite."""
         valid = [r for r in message.ranges if message.range_min < r < message.range_max]
         self.closest = min([self.closest, *valid])
+
+    def on_accident(self, message):
+        """Remember what went wrong. This is only for the results. The robot does not use it."""
+        self.accidents.append(message.data)
 
     def add_to_trail(self, feedback):
         """Keep Nav2's estimate of where the robot is on the map."""
@@ -80,12 +87,13 @@ def drive_once(navigator, waypoint, should_stop, recorder):
 def find_robot(navigator, recorder, watcher):
     """Correct Nav2's idea of where the robot is."""
     log = navigator.get_logger()
-    log.warning('The laser does not match the map. Finding the robot.')
-    metres = watcher.recover()
-    if metres is None:
-        log.warning('Nowhere on the map fits. Trying again.')
+    log.warning('The laser shows the robot is somewhere else. Finding it.')
+    error = watcher.recover()
+    if error is None:
+        log.warning('It could be in two places. Driving on, to look again from somewhere else.')
     else:
-        log.info(f'Found it, {metres:.2f} m from where Nav2 thought')
+        metres, turned = error[0], math.degrees(error[1])
+        log.info(f'Found it. Nav2 was wrong by {metres:.2f} m and {turned:.0f} degrees.')
         recorder.add_correction()
 
 
@@ -93,9 +101,12 @@ def drive_to(navigator, waypoint, lookout, timeout, recorder, watcher):
     """
     Drive to a waypoint, finding the robot again if it gets lost.
 
-    Nav2 can only say that it thinks it arrived. If the robot may be somewhere that looks the
-    same, it heads for the lookout until it is certain, then comes back.
+    Nav2 can only say that it thinks it arrived, so the laser has to confirm it. If it cannot,
+    the robot heads for the lookout until it is certain where it is, then comes back.
+
+    If Nav2 gives up, because the way is blocked or the laser fails, wait a moment and try again.
     """
+    log = navigator.get_logger()
     clock = navigator.get_clock()
     started = clock.now()
 
@@ -110,12 +121,19 @@ def drive_to(navigator, waypoint, lookout, timeout, recorder, watcher):
             find_robot(navigator, recorder, watcher)
             continue
         result = drive_once(navigator, waypoint, off_course, recorder)
-        if result == 'stopped' or not watcher.knows_position():
+        if result == 'stopped':
             continue
-        if result == 'failed' or watcher.certain:
-            return result
-        navigator.get_logger().info('Another place looks the same from here. Driving on to check.')
-        drive_once(navigator, lookout, lambda: off_course() or watcher.certain, recorder)
+        confirmed = watcher.confirm()
+        if watcher.is_lost():
+            continue
+        if result == 'failed':
+            log.warning('Nav2 gave up. Waiting a moment, then trying again.')
+            watcher.pause()
+        elif confirmed:
+            return 'reached'
+        else:
+            log.info('Not certain where the robot is. Driving on to check.')
+            drive_once(navigator, lookout, lambda: off_course() or watcher.proven, recorder)
     return 'timeout'
 
 
@@ -141,6 +159,7 @@ def main():
 
     recorder = Recorder(navigator)
     watcher = PositionWatcher(navigator, layout)
+    simulator = Simulator()
     clock = navigator.get_clock()
     trails = []
 
@@ -153,8 +172,7 @@ def main():
         started = clock.now()
         result = drive_to(navigator, waypoint, start, route.timeout, recorder, watcher)
         seconds = (clock.now() - started).nanoseconds / 1e9
-        x, y, _ = true_pose()
-        off_by = math.dist((x, y), (waypoint.x, waypoint.y))
+        off_by = math.dist(simulator.true_pose()[:2], (waypoint.x, waypoint.y))
         result = judge(result, recorder.closest, off_by)
         log.info(f'Lap {lap}: {waypoint.name} {result} after {seconds:.1f} s')
         trails.extend((result, trail) for trail in recorder.trails)
@@ -167,6 +185,7 @@ def main():
             closest=round(recorder.closest, 2),
             off_by=round(off_by, 2),
             corrections=len(recorder.trails) - 1,
+            accidents=' '.join(recorder.accidents),
         )
 
     legs = []

@@ -1,5 +1,5 @@
 """
-Check where the robot is by comparing its laser readings with the map.
+Work out where the robot is by comparing its laser readings with the map.
 
 Plain Python, no ROS. A pose is (x, y, yaw). Laser points are (x, y) pairs measured
 from the robot, with x pointing forwards.
@@ -8,47 +8,55 @@ from the robot, with x pointing forwards.
 import math
 
 import numpy as np
-from warehouse_patrol.build_world import make_walls
+from warehouse_patrol.build_world import on_the_map
 
 CELL = 0.025  # metres per square in the table of distances
 EDGE = 1.0  # metres the table covers outside the floor
 NEAR = 0.15  # a laser point this close to a mapped surface fits the map, in metres
 
-# The robot may be lost if a smaller share of the points than this fits. Chosen from 7,000
-# scans recorded in simulation: it caught every one taken more than 0.5 m from where Nav2
-# thought the robot was, and 1 in 1,000 of those taken less than 0.15 m away.
-LOST_BELOW = 0.7
+# The robot may be lost if a smaller share of the points than this fits. In 3,000 scans recorded
+# in simulation, at least 0.77 fitted when Nav2 was right, and at most 0.35 when it was wrong.
+LOST_BELOW = 0.6
 
-# This warehouse looks the same after half a turn, so the laser alone cannot always tell two
-# places apart. These favour places near the guess: points lost per metre and per radian away.
-PER_METRE, PER_RADIAN = 0.02, 0.05
-
-# Another place is a rival if it is at least this far away and scores almost as well. In 120
-# recorded scans, the wrong aisle scored the same as the right one from inside it, and wrong
-# places scored at least 0.06 lower everywhere else.
+# Another place is a rival if it is at least this far away and scores almost as well
 APART = 0.7  # metres
-ALMOST = 0.08
+ALMOST = 0.05
+
+KEPT = 200  # how many of the most promising places a search looks at closely
 
 
 class Locator:
-    """Compares laser points with the walls and shelves on the map."""
+    """Compares laser points with the walls, shelves and fixtures on the map."""
 
     def __init__(self, layout):
         self.size = np.array(layout['size'])
-        boxes = make_walls(layout) + layout['shelves']
+        boxes = on_the_map(layout)
         self.centres = np.array([(b['x'], b['y']) for b in boxes])
         self.halves = np.array([(b['length'] / 2, b['width'] / 2) for b in boxes])
-        # Work out every distance once, because the search needs millions of them
+        # Work out how far every place is from a mapped surface once, because the search
+        # needs that millions of times
         self.corner = -self.size / 2 - EDGE
         x, y = (np.arange(start, -start, CELL) for start in self.corner)
-        self.table = self.measure(np.stack(np.meshgrid(x, y, indexing='ij'), axis=-1))
+        places = np.stack(np.meshgrid(x, y, indexing='ij'), axis=-1)
+        self.table = np.full(places.shape[:2], np.inf, dtype=np.float32)
+        for centre, half in zip(self.centres, self.halves):
+            gap = np.abs(places - centre) - half
+            outside = np.hypot(*np.moveaxis(np.maximum(gap, 0), -1, 0))
+            inside = np.minimum(gap.max(axis=-1), 0)
+            np.minimum(self.table, np.abs(outside + inside), out=self.table)
+        self.floor = self.places_to_try()
 
-    def measure(self, places):
-        """Work out how far each place is from the nearest mapped surface."""
-        gap = np.abs(places[..., None, :] - self.centres) - self.halves
-        outside = np.hypot(*np.moveaxis(np.maximum(gap, 0), -1, 0))
-        inside = np.minimum(gap.max(axis=-1), 0)
-        return np.abs(outside + inside).min(axis=-1).astype(np.float32)
+    def places_to_try(self):
+        """Return poses all over the floor, leaving out those inside something."""
+        length, width = self.size / 2 - 0.2
+        poses = np.stack(np.meshgrid(
+            np.arange(-length, length, 0.25),
+            np.arange(-width, width, 0.25),
+            np.arange(0, 2 * math.pi, math.radians(7.5)),
+        ), axis=-1).reshape(-1, 3).astype(np.float32)
+        for centre, half in zip(self.centres, self.halves):
+            poses = poses[(np.abs(poses[:, :2] - centre) > half + 0.1).any(axis=1)]
+        return poses
 
     def look_up(self, x, y):
         """Read distances from the table. Places outside it get the nearest edge."""
@@ -72,25 +80,42 @@ class Locator:
         """Return the share of laser points that match the map if the robot is at this pose."""
         return float(self.compare(pose, points)[0][0])
 
-    def search(self, guess, points):
+    def blocked(self, poses, points):
+        """
+        Return the share of beams that would have to pass through something on the map.
+
+        Things that are not on the map can stop a beam early, but nothing lets it through a wall.
+        """
+        ahead, left = np.asarray(points).T
+        reach = np.hypot(ahead, left)
+        angle = poses[:, 2:] + np.arctan2(left, ahead)
+        nearest = np.full(angle.shape, np.inf)
+        steps = [np.where(np.abs(s) < 1e-9, 1e-9, s) for s in (np.cos(angle), np.sin(angle))]
+        for centre, half in zip(self.centres, self.halves):
+            enter, leave = 0.0, np.inf
+            for axis, step in enumerate(steps):
+                size = max(half[axis] - 0.1, 0.001)  # brushing past a corner is fine
+                one = (centre[axis] - size - poses[:, axis:axis + 1]) / step
+                two = (centre[axis] + size - poses[:, axis:axis + 1]) / step
+                enter = np.maximum(enter, np.minimum(one, two))
+                leave = np.minimum(leave, np.maximum(one, two))
+            nearest = np.where(enter < leave, np.minimum(nearest, enter), nearest)
+        return (nearest < reach - 0.2).mean(axis=1)
+
+    def search(self, points):
         """
         Return the pose where the laser points fit the map best, and whether that is certain.
 
-        It is not certain if another place, facing roughly the same way, fits almost as well.
+        It is not certain if somewhere else fits almost as well.
         """
         points = np.asarray(points)
 
         # Try the whole floor roughly, with a few of the points
-        length, width = self.size / 2 - 0.2
-        poses = np.stack(np.meshgrid(
-            np.arange(-length, length, 0.25),
-            np.arange(-width, width, 0.25),
-            np.arange(0, 2 * math.pi, math.radians(7.5)),
-        ), axis=-1).reshape(-1, 3)
-        in_shelf = (np.abs(poses[:, None, :2] - self.centres) < self.halves + 0.1).all(axis=-1)
-        poses = poses[~in_shelf.any(axis=1)]
-        _, distance = self.compare(poses, points[::8])
-        poses = poses[np.argsort(distance)[:150]]
+        few = points[::max(len(points) // 40, 1)]
+        distance = np.concatenate([
+            self.compare(part, few)[1] for part in np.array_split(self.floor, 10)
+        ])
+        poses = self.floor[np.argsort(distance)[:KEPT]]
 
         # Improve the most promising ones in smaller and smaller steps
         step = np.array([0.125, 0.125, math.radians(3.75)])
@@ -103,11 +128,9 @@ class Locator:
             step = step / 2
 
         fit, distance = self.compare(poses, points)
-        score = fit - distance
-        metres = np.hypot(poses[:, 0] - guess[0], poses[:, 1] - guess[1])
-        radians = np.abs((poses[:, 2] - guess[2] + math.pi) % (2 * math.pi) - math.pi)
-        best = (score - PER_METRE * metres - PER_RADIAN * radians).argmax()
-
+        score = fit - distance - self.blocked(poses, points)
+        best = score.argmax()
         away = np.hypot(*(poses[:, :2] - poses[best, :2]).T)
-        rivals = (away > APART) & (radians < math.pi / 2) & (score > score[best] - ALMOST)
+        turned = np.cos(poses[:, 2] - poses[best, 2]) < 0.7
+        rivals = ((away > APART) | turned) & (score > score[best] - ALMOST)
         return tuple(float(value) for value in poses[best]), not rivals.any()

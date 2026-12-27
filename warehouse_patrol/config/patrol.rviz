@@ -53,7 +53,7 @@ Visualization Manager:
     Current:
       Class: rviz_default_plugins/TopDownOrtho
       Name: Current View
-      Scale: 70
+      Scale: 36
       X: 0
       Y: 0
       Angle: 0

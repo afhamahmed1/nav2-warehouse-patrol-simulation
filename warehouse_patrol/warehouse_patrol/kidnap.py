@@ -10,9 +10,10 @@ import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from warehouse_patrol.build_world import load_layout
-from warehouse_patrol.simulator import move_robot, pick_spot, true_pose
+from warehouse_patrol.simulator import pick_spot, Simulator
 
-EVERY = 40.0  # simulated seconds
+EVERY = 60.0  # simulated seconds
+ANYWHERE = 1.0, 20.0, math.pi  # least and most metres, and how far it can be turned
 
 
 class Kidnapper(Node):
@@ -21,6 +22,7 @@ class Kidnapper(Node):
     def __init__(self, layout):
         super().__init__('kidnapper')
         self.layout = layout
+        self.simulator = Simulator()
         self.chance = random.Random(1)  # the same moves every time
         self.timer = None
         self.create_subscription(Odometry, 'odom', self.on_odom, 10)
@@ -32,9 +34,9 @@ class Kidnapper(Node):
 
     def kidnap(self):
         """Move the robot once."""
-        before = true_pose()
-        after = pick_spot(self.layout, before, self.chance)
-        move_robot(*after)
+        before = self.simulator.true_pose()
+        after = pick_spot(self.layout, before, self.chance, *ANYWHERE)
+        self.simulator.move_robot(*after)
         self.get_logger().info(f'Moved the robot {math.dist(before[:2], after[:2]):.1f} m')
 
 
