@@ -6,7 +6,7 @@ Do these in order. Commit after each one, with a message saying what changed and
 
 - [ ] Run the desktop version and watch a full lap.
 - [ ] Read `route.py`, `mission.py`, `patrol.py` and `patrol.launch.py`. Write a sentence in your own words about what each one does.
-- [ ] Put your name and email in `package.xml` and `setup.py`.
+- [x] Put your name and email in `package.xml` and `setup.py`.
 - [ ] Add a waypoint in the north aisle (y = 3, between the shelf and the wall).
 - [ ] Move `dropped_box` so it blocks aisle 1 completely. What does the robot do? Write down what you see, then put the box back.
 

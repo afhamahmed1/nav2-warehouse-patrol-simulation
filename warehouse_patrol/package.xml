@@ -3,7 +3,7 @@
   <name>warehouse_patrol</name>
   <version>0.1.0</version>
   <description>A simulated robot that patrols a warehouse with ROS 2 and Nav2.</description>
-  <maintainer email="you@example.com">Your Name</maintainer>
+  <maintainer email="afham12ahmed@gmail.com">Afham Ahmed</maintainer>
   <license>Apache-2.0</license>
 
   <exec_depend>ament_index_python</exec_depend>
