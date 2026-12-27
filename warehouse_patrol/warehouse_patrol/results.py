@@ -9,6 +9,8 @@ from pathlib import Path
 # closer than this, the robot touched it or came within a few centimetres.
 ROBOT_EDGE = 0.19
 
+ARRIVED_WITHIN = 0.5  # metres from the waypoint
+
 
 @dataclass(frozen=True)
 class Leg:
@@ -16,15 +18,21 @@ class Leg:
 
     lap: int
     waypoint: str
-    result: str  # 'reached', 'bumped', 'failed' or 'timeout'
+    result: str  # 'reached', 'bumped', 'missed', 'failed' or 'timeout'
     seconds: float
     metres: float  # distance driven, from the wheels
     closest: float  # metres from the laser to the nearest thing it saw
+    off_by: float  # metres from the waypoint to where the robot really stopped
+    corrections: int  # times the robot was lost and found itself again
 
 
-def check_for_bump(result, closest):
-    """Arriving does not count as a success if the robot hit something on the way."""
-    return 'bumped' if result == 'reached' and closest < ROBOT_EDGE else result
+def judge(result, closest, off_by):
+    """Arriving only counts if the robot is really there and hit nothing on the way."""
+    if result == 'reached' and off_by > ARRIVED_WITHIN:
+        return 'missed'
+    if result == 'reached' and closest < ROBOT_EDGE:
+        return 'bumped'
+    return result
 
 
 def save_csv(legs, path):

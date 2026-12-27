@@ -17,7 +17,7 @@ def patrol(laps, *failing):
     def visit(lap, waypoint):
         result = 'failed' if len(names) in failing else 'reached'
         names.append(waypoint.name)
-        return Leg(lap, waypoint.name, result, seconds=1.0, metres=1.0, closest=1.0)
+        return Leg(lap, waypoint.name, result, 1.0, 1.0, closest=1.0, off_by=0.0, corrections=0)
 
     legs = list(run_patrol(ROUTE, laps, visit))
     assert [leg.waypoint for leg in legs] == names

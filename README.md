@@ -24,13 +24,14 @@ Other commands:
 | `docker compose run --rm headless` | Runs one lap with no window |
 | `docker compose run --rm headless laps:=3` | Runs three laps |
 | `docker compose run --rm headless forklift:=false` | Keeps the forklift parked |
+| `docker compose run --rm headless kidnap:=true` | Picks the robot up and puts it down somewhere else every 40 seconds, to test that it finds itself |
 | `docker compose run --rm test` | Runs the fast tests, without the simulator |
 
 Look for the line starting `Reached`. Nav2 often prints red errors after it, while shutting down. You can ignore those.
 
 Each run saves two files, replacing the last ones:
 
-- `results/patrol.csv`: the result, time, distance driven and nearest obstacle for each trip. A trip is marked `bumped`, not `reached`, if the robot got close enough to touch something.
+- `results/patrol.csv`: one row for each trip, with the result, time, distance driven and nearest obstacle. A trip only counts as `reached` if the simulator confirms that the robot is really there (otherwise it is `missed`) and it did not get close enough to touch anything (`bumped`). `corrections` counts how often the robot was lost and found itself again.
 - `results/patrol.svg`: a picture of where the robot drove, with failed trips in red
 
 Add `results:=results/my_run.csv` to the end of the command to keep a separate copy.
@@ -48,12 +49,16 @@ flowchart LR
     nav2 -->|wheel speeds| world
     layout --> forklift[forklift.py]
     forklift -->|where to drive| world
+    world -->|laser data| locate[position.py and locate.py]
+    locate -->|corrected position| nav2
     patrol --> files[patrol.csv and patrol.svg]
 ```
 
 - `patrol.py` sends the robot to each waypoint, cancels any trip that takes too long, and records the result.
 - `mission.py` decides what happens after a failure. One failed waypoint is skipped. After two in a row, counting bumps, the robot returns to its starting point and the patrol ends.
 - Nav2 works out where the robot is, plans a path and drives it.
+- `position.py` checks every laser scan against the map. If they disagree for 2 seconds, the robot stops, `locate.py` searches the whole map for the place that fits best, and the robot carries on from there. It also checks each time Nav2 says the robot has arrived.
+- `simulator.py` asks Gazebo where the robot really is. That is only used to check the results. The robot never sees it.
 - `build_world.py` makes the simulated warehouse and the robot's map from one file, so they always match. The orange boxes and the yellow forklift are left off the map on purpose, so the robot has to spot them with its laser.
 - `forklift.py` drives the forklift back and forth across the robot's route. It stops when the robot is right in front of it, like a real one with a safety sensor.
 
@@ -103,8 +108,9 @@ On a harder route that runs along the forklift's track, the robot reached 15 of 
 
 ### Known limitations
 
-- `reached` means the robot *believes* it arrived. If its position estimate is wrong, the result can be wrong too.
-- A robot that gets badly lost does not find itself again.
+- From the middle, aisles 1 and 2 look the same to the laser. A lost robot can pick the wrong one, and only notices once it drives out.
+- The warehouse also looks the same after half a turn. If the robot is picked up and turned around by more than about a quarter turn, it can mistake one side of the building for the other.
+- A trip is only confirmed as `reached` because the simulator knows the true position. A real robot would need another way to check, such as markers on the floor.
 
 ## Credits
 

@@ -5,7 +5,7 @@ Do these in order. Commit after each one, with a message saying what changed and
 ## Week 1: understand it
 
 - [ ] Run the desktop version and watch a full lap.
-- [ ] Read `route.py`, `mission.py`, `patrol.py` and `patrol.launch.py`. Write a sentence in your own words about what each one does.
+- [ ] Read `route.py`, `mission.py`, `patrol.py`, `position.py` and `patrol.launch.py`. Write a sentence in your own words about what each one does.
 - [x] Put your name and email in `package.xml` and `setup.py`.
 - [ ] Add a waypoint in the north aisle (y = 3, between the shelf and the wall).
 - [ ] Move `dropped_box` so it blocks aisle 1 completely. What does the robot do? Write down what you see, then put the box back.
@@ -15,7 +15,7 @@ Do these in order. Commit after each one, with a message saying what changed and
 Pick at least one, build it, and write a test for it.
 
 - [ ] **Keep a safer distance from the forklift.** Check the `closest` column: how near does the robot get? Try to increase it without making the lap much slower.
-- [ ] **Recover when lost.** After a hard bump, the robot's position can be metres off, and it still reports waypoints as reached. Compare its estimate with the simulator's true position, then find a way to notice and fix it. Look up AMCL's `recovery_alpha_fast` and `recovery_alpha_slow` settings.
+- [ ] **Tell the two aisles apart.** Aisles 1 and 2 look the same to the laser from the middle, so a lost robot can pick the wrong one until it drives out. Find a way to notice when two places fit almost equally well, and look around before choosing. Start with `search` in `locate.py`.
 - [ ] **Go back for missed waypoints.** Today a failed waypoint is skipped until the next lap. Try it once more at the end of the lap instead. Start in `mission.py`.
 - [ ] **Give the robot a battery.** Use up charge as it drives, and send it to the dock to recharge before it runs out.
 - [ ] **Add a second robot.** This is the hardest one. Nav2 has an example with two robots to learn from.

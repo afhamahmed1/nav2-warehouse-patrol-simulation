@@ -5,7 +5,6 @@ from pathlib import Path
 import sys
 
 from ament_index_python.packages import get_package_share_directory
-from geometry_msgs.msg import PoseStamped
 from nav2_simple_commander.robot_navigator import BasicNavigator, TaskResult
 from nav_msgs.msg import Odometry
 import rclpy
@@ -15,8 +14,10 @@ from sensor_msgs.msg import LaserScan
 from warehouse_patrol.build_world import load_layout
 from warehouse_patrol.mission import RETURN, run_patrol
 from warehouse_patrol.picture import draw
-from warehouse_patrol.results import check_for_bump, Leg, save_csv, summary
+from warehouse_patrol.position import PositionWatcher, to_pose
+from warehouse_patrol.results import judge, Leg, save_csv, summary
 from warehouse_patrol.route import load_route
+from warehouse_patrol.simulator import true_pose
 
 
 class Recorder:
@@ -32,7 +33,7 @@ class Recorder:
         """Forget the previous leg."""
         self.metres = 0.0
         self.closest = math.inf
-        self.trail = []
+        self.trails = [[]]  # a new one starts whenever the robot's position is corrected
 
     def on_odom(self, message):
         """Add the distance moved since the last wheel reading."""
@@ -50,44 +51,55 @@ class Recorder:
         """Keep Nav2's estimate of where the robot is on the map."""
         if feedback:
             point = feedback.current_pose.pose.position
-            self.trail.append((point.x, point.y))
+            self.trails[-1].append((point.x, point.y))
+
+    def add_correction(self):
+        """Note that the robot was lost and has been found."""
+        self.trails.append([])
 
 
-def to_pose(waypoint, navigator):
-    """Convert a waypoint to the message type Nav2 expects."""
-    pose = PoseStamped()
-    pose.header.frame_id = 'map'
-    pose.header.stamp = navigator.get_clock().now().to_msg()
-    pose.pose.position.x = waypoint.x
-    pose.pose.position.y = waypoint.y
-    # A rotation about the vertical axis, written as a quaternion
-    pose.pose.orientation.z = math.sin(waypoint.yaw / 2)
-    pose.pose.orientation.w = math.cos(waypoint.yaw / 2)
-    return pose
+def drive_once(navigator, waypoint, is_late, recorder, watcher):
+    """Send one goal to Nav2. Returns None if the robot had to stop because it was lost."""
+    if not navigator.goToPose(to_pose(navigator, waypoint.x, waypoint.y, waypoint.yaw)):
+        return 'failed'
+
+    stopped = lost = False
+    while not navigator.isTaskComplete():
+        recorder.add_to_trail(navigator.getFeedback())
+        if not stopped and (is_late() or watcher.is_lost()):
+            stopped, lost = True, not is_late()
+            navigator.cancelTask()
+
+    # Checked first: the robot may arrive just as it is told to stop
+    if navigator.getResult() == TaskResult.SUCCEEDED:
+        return 'reached'
+    if lost:
+        return None
+    return 'timeout' if stopped else 'failed'
 
 
-def drive_to(navigator, waypoint, timeout, recorder):
-    """Drive to one waypoint. Returns the result and the simulated seconds taken."""
+def drive_to(navigator, waypoint, timeout, recorder, watcher):
+    """Drive to a waypoint, finding the robot again if it gets lost. Returns the result."""
     clock = navigator.get_clock()
     started = clock.now()
 
-    def elapsed():
-        return (clock.now() - started).nanoseconds / 1e9
+    def is_late():
+        return (clock.now() - started).nanoseconds / 1e9 > timeout
 
-    if not navigator.goToPose(to_pose(waypoint, navigator)):
-        return 'failed', elapsed()
-
-    timed_out = False
-    while not navigator.isTaskComplete():
-        recorder.add_to_trail(navigator.getFeedback())
-        if not timed_out and elapsed() > timeout:
-            timed_out = True
-            navigator.cancelTask()
-
-    # Checked first: the robot may arrive just as the timeout expires
-    if navigator.getResult() == TaskResult.SUCCEEDED:
-        return 'reached', elapsed()
-    return ('timeout' if timed_out else 'failed'), elapsed()
+    while True:
+        result = drive_once(navigator, waypoint, is_late, recorder, watcher)
+        # Nav2 can only say that it thinks it arrived, so check that against the laser
+        if result == 'timeout' or (result and watcher.knows_position()):
+            return result
+        if is_late():
+            return 'timeout'
+        navigator.get_logger().warning('The laser does not match the map. Finding the robot.')
+        metres = watcher.recover()
+        if metres is None:
+            navigator.get_logger().warning('Nowhere on the map fits. Trying again.')
+        else:
+            navigator.get_logger().info(f'Found it, {metres:.2f} m from where Nav2 thought')
+            recorder.add_correction()
 
 
 def main():
@@ -101,14 +113,18 @@ def main():
     laps = navigator.declare_parameter('laps', 1).value
     results_file = navigator.declare_parameter('results', 'results/patrol.csv').value
 
+    layout = load_layout(config / 'layout.yaml')
     route = load_route(route_file)
+    start = route.start
     log.info('Waiting for Nav2 to start (about 20 seconds)')
     log.set_level(LoggingSeverity.WARN)  # this step repeats the same messages many times
-    navigator.setInitialPose(to_pose(route.start, navigator))
+    navigator.setInitialPose(to_pose(navigator, start.x, start.y, start.yaw))
     navigator.waitUntilNav2Active()
     log.set_level(LoggingSeverity.INFO)
 
     recorder = Recorder(navigator)
+    watcher = PositionWatcher(navigator, layout)
+    clock = navigator.get_clock()
     trails = []
 
     def visit(lap, waypoint):
@@ -117,10 +133,14 @@ def main():
         else:
             log.info(f'Lap {lap}: driving to {waypoint.name}')
         recorder.start_leg()
-        result, seconds = drive_to(navigator, waypoint, route.timeout, recorder)
-        result = check_for_bump(result, recorder.closest)
+        started = clock.now()
+        result = drive_to(navigator, waypoint, route.timeout, recorder, watcher)
+        seconds = (clock.now() - started).nanoseconds / 1e9
+        x, y, _ = true_pose()
+        off_by = math.dist((x, y), (waypoint.x, waypoint.y))
+        result = judge(result, recorder.closest, off_by)
         log.info(f'Lap {lap}: {waypoint.name} {result} after {seconds:.1f} s')
-        trails.append((result, recorder.trail))
+        trails.extend((result, trail) for trail in recorder.trails)
         return Leg(
             lap,
             waypoint.name,
@@ -128,6 +148,8 @@ def main():
             seconds=round(seconds, 1),
             metres=round(recorder.metres, 2),
             closest=round(recorder.closest, 2),
+            off_by=round(off_by, 2),
+            corrections=len(recorder.trails) - 1,
         )
 
     legs = []
@@ -139,7 +161,7 @@ def main():
 
     save_csv(legs, results_file)
     picture = Path(results_file).with_suffix('.svg')
-    picture.write_text(draw(load_layout(config / 'layout.yaml'), route, trails))
+    picture.write_text(draw(layout, route, trails))
     print(f'{summary(legs)}. Saved to {results_file} and {picture}', flush=True)
     sys.exit(0 if legs and all(leg.result == 'reached' for leg in legs) else 1)
 

@@ -119,6 +119,15 @@ def generate_launch_description():
         condition=moving,
     )
 
+    # A test: picks the robot up and puts it down somewhere else every 40 seconds.
+    kidnap = Node(
+        package='warehouse_patrol',
+        executable='kidnap',
+        output='screen',
+        parameters=[{'use_sim_time': True}],
+        condition=IfCondition(LaunchConfiguration('kidnap')),
+    )
+
     patrol = Node(
         package='warehouse_patrol',
         executable='patrol',
@@ -139,6 +148,9 @@ def generate_launch_description():
         DeclareLaunchArgument('gui', default_value='true', description='Show Gazebo and RViz'),
         DeclareLaunchArgument('patrol', default_value='true', description='Start patrolling'),
         DeclareLaunchArgument('forklift', default_value='true', description='Move the forklift'),
+        DeclareLaunchArgument(
+            'kidnap', default_value='false', description='Keep moving the robot, as a test'
+        ),
         DeclareLaunchArgument('laps', default_value='1', description='Laps of the route'),
         DeclareLaunchArgument(
             'results', default_value='results/patrol.csv', description='Where to save results'
@@ -154,6 +166,7 @@ def generate_launch_description():
         rviz,
         forklift,
         forklift_bridge,
+        kidnap,
         patrol,
         stop_when_done,
     ])
