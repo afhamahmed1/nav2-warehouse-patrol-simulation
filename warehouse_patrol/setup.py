@@ -18,8 +18,8 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='Your Name',
-    maintainer_email='you@example.com',
+    maintainer='Afham Ahmed',
+    maintainer_email='afham12ahmed@gmail.com',
     description='A simulated robot that patrols a warehouse with ROS 2 and Nav2.',
     license='Apache-2.0',
     entry_points={
