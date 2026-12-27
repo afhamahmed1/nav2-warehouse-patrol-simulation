@@ -1,0 +1,26 @@
+x-robot: &robot
+  build: .
+  image: warehouse-patrol-robot
+  init: true
+  volumes:
+    # Edits to these files take effect without rebuilding the image
+    - ./warehouse_patrol:/ws/src/warehouse_patrol
+    - ./results:/ws/results
+
+services:
+  # Watch the robot in your browser
+  desktop:
+    <<: *robot
+    environment: {MODE: desktop}
+    ports:
+      - "127.0.0.1:6080:6080"
+
+  # Run a patrol with no window, then print and save the results
+  headless:
+    <<: *robot
+    environment: {MODE: headless}
+
+  # Fast checks that do not start the simulator
+  test:
+    <<: *robot
+    environment: {MODE: test}

@@ -1,0 +1,13 @@
+# Positions in metres, yaw in degrees (0 faces +x, 90 faces +y).
+# The robot starts at the dock.
+start: {name: dock, x: -4.0, y: -3.0, yaw: 0}
+
+# Give up on a waypoint after this many simulated seconds.
+timeout: 90
+
+waypoints:
+  - {name: loading_bay, x: 3.8, y: -3.0, yaw: 90}
+  - {name: aisle_1, x: 0.0, y: -1.0, yaw: 180}
+  - {name: aisle_2, x: 0.0, y: 1.0, yaw: 0}
+  - {name: packing_area, x: 3.8, y: 3.0, yaw: 180}
+  - {name: dock, x: -4.0, y: -3.0, yaw: 0}

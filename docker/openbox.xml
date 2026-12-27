@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Put Gazebo on the left half of the screen and RViz on the right half -->
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <applications>
+    <application title="Gazebo Sim*">
+      <position force="yes"><x>0</x><y>0</y></position>
+      <size><width>50%</width><height>100%</height></size>
+    </application>
+    <application class="rviz2">
+      <position force="yes"><x>-0</x><y>0</y></position>
+      <size><width>50%</width><height>100%</height></size>
+    </application>
+  </applications>
+</openbox_config>

@@ -1,0 +1,4 @@
+# Keep Linux line endings so the scripts also run when cloned on Windows
+* text=auto eol=lf
+*.pgm binary
+*.png binary
