@@ -18,12 +18,13 @@ class Leg:
 
     lap: int
     waypoint: str
-    result: str  # 'reached', 'bumped', 'missed', 'failed' or 'timeout'
+    result: str  # 'reached', 'bumped', 'missed' or 'timeout'
     seconds: float
     metres: float  # distance driven, from the wheels
     closest: float  # metres from the laser to the nearest thing it saw
     off_by: float  # metres from the waypoint to where the robot really stopped
     corrections: int  # times the robot was lost and found itself again
+    accidents: str = ''  # what went wrong on the way
 
 
 def judge(result, closest, off_by):

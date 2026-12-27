@@ -7,6 +7,7 @@ Run this from the package folder after changing the layout:
     python3 -m warehouse_patrol.build_world
 """
 
+import math
 from pathlib import Path
 
 import yaml
@@ -49,7 +50,7 @@ WORLD = """<?xml version="1.0"?>
       </link>
     </model>
 {boxes}
-{forklift}
+{movers}
   </world>
 </sdf>
 """
@@ -68,9 +69,9 @@ BOX = """    <model name="{name}">
       </link>
     </model>"""
 
-# The forklift slides along an invisible rail. forklift.py tells it where to be.
-FORKLIFT = """    <model name="forklift">
-      <pose>{x} {y_min} {z} 0 0 0</pose>
+# These slide along an invisible rail. traffic.py tells them where to be.
+MOVER = """    <model name="{name}">
+      <pose>{x} {y} {z} 0 0 0</pose>
       <link name="body">
         <inertial>
           <mass>100</mass>
@@ -88,14 +89,14 @@ FORKLIFT = """    <model name="forklift">
         <parent>world</parent>
         <child>body</child>
         <axis>
-          <xyz>0 1 0</xyz>
+          <xyz>{ahead_x} {ahead_y} 0</xyz>
           <limit><lower>0</lower><upper>{distance}</upper></limit>
         </axis>
       </joint>
       <plugin filename="gz-sim-joint-position-controller-system"
               name="gz::sim::systems::JointPositionController">
         <joint_name>rail</joint_name>
-        <topic>/forklift/position</topic>
+        <topic>/{name}/position</topic>
         <use_velocity_commands>true</use_velocity_commands>
         <cmd_max>{top_speed}</cmd_max>
       </plugin>
@@ -103,8 +104,8 @@ FORKLIFT = """    <model name="forklift">
 
 WALL_COLOUR = '0.8 0.8 0.75 1'
 SHELF_COLOUR = '0.15 0.35 0.65 1'
+FIXTURE_COLOUR = '0.45 0.5 0.45 1'
 SURPRISE_COLOUR = '0.85 0.45 0.1 1'
-FORKLIFT_COLOUR = '0.95 0.8 0.1 1'
 
 
 def load_layout(path):
@@ -127,11 +128,35 @@ def make_walls(layout):
     ]
 
 
+def on_the_map(layout):
+    """Return every box that the robot's map shows."""
+    return [
+        *make_walls(layout), *layout['inner_walls'], *layout['shelves'], *layout['fixtures'],
+    ]
+
+
+def make_mover(mover):
+    """Return a model that slides from one point to another."""
+    (x, y), (to_x, to_y) = mover['from'], mover['to']
+    distance = math.dist((x, y), (to_x, to_y))
+    return MOVER.format(
+        **mover,
+        x=x,
+        y=y,
+        z=mover['height'] / 2 + 0.02,  # just off the floor, so it does not drag
+        ahead_x=round((to_x - x) / distance, 6),
+        ahead_y=round((to_y - y) / distance, 6),
+        distance=round(distance, 3),
+        top_speed=round(mover['speed'] * 1.1, 3),  # a little extra, so it can keep up
+    )
+
+
 def make_world(layout):
     """Return the Gazebo world, including the obstacles that are not on the map."""
     groups = [
-        (make_walls(layout), WALL_COLOUR),
+        (make_walls(layout) + layout['inner_walls'], WALL_COLOUR),
         (layout['shelves'], SHELF_COLOUR),
+        (layout['fixtures'], FIXTURE_COLOUR),
         (layout['surprise_obstacles'], SURPRISE_COLOUR),
     ]
     boxes = [
@@ -139,15 +164,8 @@ def make_world(layout):
         for group, colour in groups
         for box in group
     ]
-    lift = layout['forklift']
-    forklift = FORKLIFT.format(
-        **lift,
-        z=lift['height'] / 2 + 0.02,  # just off the floor, so it does not drag
-        distance=lift['y_max'] - lift['y_min'],
-        top_speed=round(lift['speed'] * 1.1, 3),  # a little extra, so it can keep up
-        colour=FORKLIFT_COLOUR,
-    )
-    return WORLD.format(boxes='\n'.join(boxes), forklift=forklift)
+    movers = [make_mover(mover) for mover in layout['movers']]
+    return WORLD.format(boxes='\n'.join(boxes), movers='\n'.join(movers))
 
 
 def make_map(layout):
@@ -157,7 +175,7 @@ def make_map(layout):
     origin = (-length / 2 - edge, -width / 2 - edge)
     columns = round((length + 2 * edge) / RESOLUTION)
     rows = round((width + 2 * edge) / RESOLUTION)
-    boxes = make_walls(layout) + layout['shelves']
+    boxes = on_the_map(layout)
 
     def pixel(column, row):
         x = origin[0] + (column + 0.5) * RESOLUTION

@@ -1,16 +1,15 @@
 import pytest
 from warehouse_patrol.track import GIVE_WAY, PAUSE, Track
 
-FORKLIFT = {
-    'x': 0.0, 'y_min': 0.0, 'y_max': 4.0, 'length': 0.5, 'width': 0.6, 'height': 1.0, 'speed': 0.5,
-}
+FORKLIFT = {'from': [0.0, 0.0], 'to': [0.0, 4.0], 'length': 0.5, 'width': 0.6, 'speed': 0.5}
+WORKER = {'from': [2.0, 0.0], 'to': [-2.0, 0.0], 'length': 0.4, 'width': 0.4, 'speed': 0.5}
 
 
 def test_drives_at_the_set_speed():
     track = Track(FORKLIFT)
     for _ in range(20):
         track.step(0.1)
-    assert track.y == pytest.approx(1.0)
+    assert track.at == pytest.approx(1.0)
 
 
 def test_pauses_and_turns_around_at_each_end():
@@ -44,7 +43,22 @@ def test_backs_off_if_the_robot_stays_in_the_way():
     track.step(4.0)  # to y = 2
     robot = (0.0, 2.8)
     track.step(GIVE_WAY, robot)
-    assert track.y == 2.0
+    assert track.at == 2.0
     track.step(0.1, robot)  # out of patience, so it turns around
     track.step(1.0, robot)
-    assert track.y == pytest.approx(1.5)
+    assert track.at == pytest.approx(1.5)
+
+
+def test_works_in_any_direction():
+    track = Track(WORKER)  # drives west
+    assert track.step(1.0) == pytest.approx(0.5)  # at x = 1.5
+    assert track.is_blocked((0.9, 0.0))
+    assert not track.is_blocked((2.5, 0.0))  # behind
+    assert not track.is_blocked((0.9, 1.0))  # well to the side
+
+
+def test_stands_still_while_broken_down():
+    track = Track(FORKLIFT)
+    track.break_down(3.0)
+    assert track.step(3.0) == 0.0
+    assert track.step(1.0) == pytest.approx(0.5)

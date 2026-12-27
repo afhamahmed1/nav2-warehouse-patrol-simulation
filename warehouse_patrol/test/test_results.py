@@ -4,7 +4,10 @@ import pytest
 from warehouse_patrol.results import judge, Leg, save_csv, summary
 
 LEGS = [
-    Leg(1, 'aisle_1', 'reached', 20.5, 6.25, closest=0.4, off_by=0.1, corrections=1),
+    Leg(
+        1, 'aisle_1', 'reached', 20.5, 6.25,
+        closest=0.4, off_by=0.1, corrections=1, accidents='door_closes',
+    ),
     Leg(1, 'dock', 'timeout', 90.0, 3.0, closest=0.3, off_by=2.0, corrections=0),
 ]
 
@@ -34,6 +37,7 @@ def test_csv_has_one_row_per_leg(tmp_path):
         'closest': '0.4',
         'off_by': '0.1',
         'corrections': '1',
+        'accidents': 'door_closes',
     }
 
 

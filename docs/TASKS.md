@@ -5,17 +5,17 @@ Do these in order. Commit after each one, with a message saying what changed and
 ## Week 1: understand it
 
 - [ ] Run the desktop version and watch a full lap.
-- [ ] Read `route.py`, `mission.py`, `patrol.py`, `position.py` and `patrol.launch.py`. Write a sentence in your own words about what each one does.
+- [ ] Read `route.py`, `mission.py`, `patrol.py`, `position.py`, `accidents.py` and `patrol.launch.py`. Write a sentence in your own words about what each one does.
 - [x] Put your name and email in `package.xml` and `setup.py`.
-- [ ] Add a waypoint in the north aisle (y = 3, between the shelf and the wall).
-- [ ] Move `dropped_box` so it blocks aisle 1 completely. What does the robot do? Write down what you see, then put the box back.
+- [ ] Add a waypoint by the east wall (x = 9, y = 0).
+- [ ] Set `seed:=1` and watch what the robot does when a shelf collapses. Write down which way it goes instead.
 
 ## Week 2: make it yours
 
 Pick at least one, build it, and write a test for it.
 
 - [ ] **Keep a safer distance from the forklift.** Check the `closest` column: how near does the robot get? Try to increase it without making the lap much slower.
-- [ ] **Tell the two halves of the building apart.** The map looks the same after half a turn, so a robot that is picked up and turned around can mistake one side for the other. Add something to `layout.yaml` that breaks the symmetry, such as a pillar, and rebuild the map. Then show that `search` in `locate.py` gets it right from any direction.
+- [ ] **Invent an accident.** Add your own to `layout.yaml` and `accidents.py`, such as a wheel that slips or a second worker who does not look where they are going. Then find out whether the robot copes.
 - [ ] **Go back for missed waypoints.** Today a failed waypoint is skipped until the next lap. Try it once more at the end of the lap instead. Start in `mission.py`.
 - [ ] **Give the robot a battery.** Use up charge as it drives, and send it to the dock to recharge before it runs out.
 - [ ] **Add a second robot.** This is the hardest one. Nav2 has an example with two robots to learn from.
