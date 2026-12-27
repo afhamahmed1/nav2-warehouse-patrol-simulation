@@ -5,17 +5,19 @@ Do these in order. Commit after each one, with a message saying what changed and
 ## Week 1: understand it
 
 - [ ] Run the desktop version and watch a full lap.
-- [ ] Read `route.py`, `patrol.py` and `patrol.launch.py`. Write a sentence in your own words about what each one does.
+- [ ] Read `route.py`, `mission.py`, `patrol.py` and `patrol.launch.py`. Write a sentence in your own words about what each one does.
 - [ ] Put your name and email in `package.xml` and `setup.py`.
 - [ ] Add a waypoint in the north aisle (y = 3, between the shelf and the wall).
 - [ ] Move `dropped_box` so it blocks aisle 1 completely. What does the robot do? Write down what you see, then put the box back.
 
 ## Week 2: make it yours
 
-- [ ] **Return to the dock after a failure.** Today the robot just moves on to the next waypoint. Decide what should happen after two failures in a row, then build it.
-- [ ] **Record the distance driven.** Subscribe to `/odom`, add up the movement, and add a `metres` column to the results.
-- [ ] **Add a moving obstacle**, such as a box that slides back and forth across an aisle. Gazebo can move a model with a velocity command.
-- [ ] Write a test for each of these.
+Pick at least one, build it, and write a test for it.
+
+- [ ] **Keep a safer distance from the forklift.** Check the `closest` column: how near does the robot get? Try to increase it without making the lap much slower.
+- [ ] **Go back for missed waypoints.** Today a failed waypoint is skipped until the next lap. Try it once more at the end of the lap instead. Start in `mission.py`.
+- [ ] **Give the robot a battery.** Use up charge as it drives, and send it to the dock to recharge before it runs out.
+- [ ] **Add a second robot.** This is the hardest one. Nav2 has an example with two robots to learn from.
 
 ## Week 3: measure it
 

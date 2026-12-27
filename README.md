@@ -1,6 +1,6 @@
 # Warehouse Patrol Robot
 
-A simulated robot that patrols a warehouse, avoiding obstacles that are not on its map. Built with ROS 2 Jazzy, Nav2 and Gazebo. No robot or graphics card needed.
+A simulated robot that patrols a warehouse, avoiding a moving forklift and other obstacles that are not on its map. Built with ROS 2 Jazzy, Nav2 and Gazebo. No robot or graphics card needed.
 
 ![The robot driving a lap: Gazebo on the left, the robot's map on the right](docs/demo.gif)
 
@@ -23,11 +23,17 @@ Other commands:
 |---|---|
 | `docker compose run --rm headless` | Runs one lap with no window |
 | `docker compose run --rm headless laps:=3` | Runs three laps |
+| `docker compose run --rm headless forklift:=false` | Keeps the forklift parked |
 | `docker compose run --rm test` | Runs the fast tests, without the simulator |
 
 Look for the line starting `Reached`. Nav2 often prints red errors after it, while shutting down. You can ignore those.
 
-Each run writes `results/patrol.csv`, replacing the last one. Add `results:=results/my_run.csv` to the end of the command to keep a separate file.
+Each run saves two files, replacing the last ones:
+
+- `results/patrol.csv`: the result, time, distance driven and nearest obstacle for each trip. A trip is marked `bumped`, not `reached`, if the robot got close enough to touch something.
+- `results/patrol.svg`: a picture of where the robot drove, with failed trips in red
+
+Add `results:=results/my_run.csv` to the end of the command to keep a separate copy.
 
 ## How it works
 
@@ -40,16 +46,20 @@ flowchart LR
     map --> nav2
     world -->|laser and wheel data| nav2
     nav2 -->|wheel speeds| world
-    patrol --> csv[patrol.csv]
+    layout --> forklift[forklift.py]
+    forklift -->|where to drive| world
+    patrol --> files[patrol.csv and patrol.svg]
 ```
 
 - `patrol.py` sends the robot to each waypoint, cancels any trip that takes too long, and records the result.
+- `mission.py` decides what happens after a failure. One failed waypoint is skipped. After two in a row, counting bumps, the robot returns to its starting point and the patrol ends.
 - Nav2 works out where the robot is, plans a path and drives it.
-- `build_world.py` makes the simulated warehouse and the robot's map from one file, so they always match. The orange boxes are left off the map on purpose, so the robot has to spot them with its laser.
+- `build_world.py` makes the simulated warehouse and the robot's map from one file, so they always match. The orange boxes and the yellow forklift are left off the map on purpose, so the robot has to spot them with its laser.
+- `forklift.py` drives the forklift back and forth across the robot's route. It stops when the robot is right in front of it, like a real one with a safety sensor.
 
 ## Change it
 
-- **Route:** edit `warehouse_patrol/config/route.yaml` and run again.
+- **Route and failure limit:** edit `warehouse_patrol/config/route.yaml` and run again.
 - **Warehouse:** edit `warehouse_patrol/config/layout.yaml`, then rebuild the world and map:
 
   ```
@@ -60,17 +70,7 @@ Python and config edits take effect on the next run. Run `docker compose build` 
 
 ## Results
 
-Two laps on 4 CPU cores with no graphics card. The robot reached 10 of 10 waypoints:
-
-| Waypoint | Lap 1 | Lap 2 |
-|---|---|---|
-| loading_bay | 21.6 s | 19.4 s |
-| aisle_1 | 13.3 s | 13.7 s |
-| aisle_2 | 20.4 s | 20.8 s |
-| packing_area | 15.1 s | 14.8 s |
-| dock | 32.2 s | 31.9 s |
-
-Times are in simulated seconds. Two laps is too few to say how reliable it is. See [docs/TASKS.md](docs/TASKS.md) for the planned 50-run test.
+A five-lap test of this version is running. The results will go here.
 
 ## Credits
 

@@ -26,6 +26,7 @@ setup(
         'console_scripts': [
             'patrol = warehouse_patrol.patrol:main',
             'build_world = warehouse_patrol.build_world:main',
+            'forklift = warehouse_patrol.forklift:main',
         ],
     },
 )

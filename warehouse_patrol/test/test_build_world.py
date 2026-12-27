@@ -32,6 +32,19 @@ def test_surprise_obstacles_are_in_the_world_but_not_on_the_map():
         assert pixel_at(box['x'], box['y']) == FREE
 
 
+def test_forklift_track_is_clear_and_not_on_the_map():
+    lift = LAYOUT['forklift']
+    south, north = lift['y_min'] - lift['width'] / 2, lift['y_max'] + lift['width'] / 2
+    west = lift['x'] - lift['length'] / 2
+    for y in (south, lift['y_min'], lift['y_max'], north):
+        assert pixel_at(lift['x'], y) == FREE
+    for box in LAYOUT['shelves'] + LAYOUT['surprise_obstacles']:
+        beside = abs(lift['x'] - box['x']) > (lift['length'] + box['length']) / 2
+        assert beside, box['name']
+    # Leave the robot twice its own width to pass on the west side
+    assert west + LAYOUT['size'][0] / 2 > 4 * ROBOT_RADIUS
+
+
 def test_saved_files_match_the_layout(tmp_path):
     """Fails if layout.yaml changed but build_world was not run again."""
     assert (PACKAGE / 'worlds' / 'warehouse.sdf').read_text() == make_world(LAYOUT)

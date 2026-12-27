@@ -5,6 +5,9 @@ start: {name: dock, x: -4.0, y: -3.0, yaw: 0}
 # Give up on a waypoint after this many simulated seconds.
 timeout: 90
 
+# After this many failures in a row, go back to the start and end the patrol.
+max_failures: 2
+
 waypoints:
   - {name: loading_bay, x: 3.8, y: -3.0, yaw: 90}
   - {name: aisle_1, x: 0.0, y: -1.0, yaw: 180}

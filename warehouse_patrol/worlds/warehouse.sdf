@@ -148,5 +148,36 @@
         </visual>
       </link>
     </model>
+    <model name="forklift">
+      <pose>-3.6 -1.5 0.42000000000000004 0 0 0</pose>
+      <link name="body">
+        <inertial>
+          <mass>100</mass>
+          <inertia><ixx>10</ixx><iyy>10</iyy><izz>10</izz></inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>0.5 0.6 0.8</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.5 0.6 0.8</size></box></geometry>
+          <material><ambient>0.95 0.8 0.1 1</ambient><diffuse>0.95 0.8 0.1 1</diffuse></material>
+        </visual>
+      </link>
+      <joint name="rail" type="prismatic">
+        <parent>world</parent>
+        <child>body</child>
+        <axis>
+          <xyz>0 1 0</xyz>
+          <limit><lower>0</lower><upper>4.0</upper></limit>
+        </axis>
+      </joint>
+      <plugin filename="gz-sim-joint-position-controller-system"
+              name="gz::sim::systems::JointPositionController">
+        <joint_name>rail</joint_name>
+        <topic>/forklift/position</topic>
+        <use_velocity_commands>true</use_velocity_commands>
+        <cmd_max>0.22</cmd_max>
+      </plugin>
+    </model>
   </world>
 </sdf>

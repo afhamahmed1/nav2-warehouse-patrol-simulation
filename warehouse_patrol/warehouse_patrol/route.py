@@ -23,6 +23,7 @@ class Route:
     start: Waypoint
     waypoints: list[Waypoint]
     timeout: float  # seconds allowed per waypoint
+    max_failures: int  # failures in a row before giving up
 
 
 def _waypoint(data):
@@ -46,8 +47,12 @@ def load_route(path):
     timeout = float(data.get('timeout', 90))
     if timeout <= 0:
         raise ValueError('timeout must be more than 0')
+    max_failures = int(data.get('max_failures', 2))
+    if max_failures < 1:
+        raise ValueError('max_failures must be at least 1')
     return Route(
         start=_waypoint(data['start']),
         waypoints=[_waypoint(w) for w in data['waypoints']],
         timeout=timeout,
+        max_failures=max_failures,
     )

@@ -31,7 +31,7 @@ NAV2_CHANGES = {
 def finish(event, _context):
     """Stop everything. Raising makes 'ros2 launch' exit with 1, so CI sees the failure."""
     if event.returncode != 0:
-        raise RuntimeError('the patrol did not reach every waypoint')
+        raise RuntimeError('the patrol did not reach every waypoint safely')
     return [Shutdown(reason='patrol finished')]
 
 
@@ -94,6 +94,23 @@ def generate_launch_description():
         condition=IfCondition(gui),
     )
 
+    # Without these the forklift stays parked at the south end of its track.
+    moving = IfCondition(LaunchConfiguration('forklift'))
+    forklift = Node(
+        package='warehouse_patrol',
+        executable='forklift',
+        arguments=[str(here / 'config' / 'layout.yaml')],
+        parameters=[{'use_sim_time': True}],
+        condition=moving,
+    )
+    forklift_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        name='forklift_bridge',
+        arguments=['/forklift/position@std_msgs/msg/Float64]gz.msgs.Double'],
+        condition=moving,
+    )
+
     patrol = Node(
         package='warehouse_patrol',
         executable='patrol',
@@ -113,6 +130,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('gui', default_value='true', description='Show Gazebo and RViz'),
         DeclareLaunchArgument('patrol', default_value='true', description='Start patrolling'),
+        DeclareLaunchArgument('forklift', default_value='true', description='Move the forklift'),
         DeclareLaunchArgument('laps', default_value='1', description='Laps of the route'),
         DeclareLaunchArgument(
             'results', default_value='results/patrol.csv', description='Where to save results'
@@ -126,6 +144,8 @@ def generate_launch_description():
         robot_state_publisher,
         navigation,
         rviz,
+        forklift,
+        forklift_bridge,
         patrol,
         stop_when_done,
     ])
