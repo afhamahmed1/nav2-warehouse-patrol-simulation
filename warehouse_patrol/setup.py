@@ -27,6 +27,7 @@ setup(
             'patrol = warehouse_patrol.patrol:main',
             'build_world = warehouse_patrol.build_world:main',
             'forklift = warehouse_patrol.forklift:main',
+            'kidnap = warehouse_patrol.kidnap:main',
         ],
     },
 )

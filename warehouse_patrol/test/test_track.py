@@ -1,5 +1,5 @@
 import pytest
-from warehouse_patrol.track import PAUSE, Track
+from warehouse_patrol.track import GIVE_WAY, PAUSE, Track
 
 FORKLIFT = {
     'x': 0.0, 'y_min': 0.0, 'y_max': 4.0, 'length': 0.5, 'width': 0.6, 'height': 1.0, 'speed': 0.5,
@@ -37,3 +37,14 @@ def test_carries_on_once_the_robot_has_gone():
     track = Track(FORKLIFT)
     assert track.step(1.0, (0.0, 0.8)) == 0.0
     assert track.step(1.0, (3.0, 0.8)) == pytest.approx(0.5)
+
+
+def test_backs_off_if_the_robot_stays_in_the_way():
+    track = Track(FORKLIFT)
+    track.step(4.0)  # to y = 2
+    robot = (0.0, 2.8)
+    track.step(GIVE_WAY, robot)
+    assert track.y == 2.0
+    track.step(0.1, robot)  # out of patience, so it turns around
+    track.step(1.0, robot)
+    assert track.y == pytest.approx(1.5)
