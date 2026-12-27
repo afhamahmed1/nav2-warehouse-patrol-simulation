@@ -74,6 +74,6 @@ A five-lap test of this version is running. The results will go here.
 
 ## Credits
 
-The robot model and its simulation files come from [nav2_minimal_turtlebot_simulation](https://github.com/ros-navigation/nav2_minimal_turtlebot_simulation). Navigation is by [Nav2](https://nav2.org), using its default settings apart from the change noted in `patrol.launch.py`.
+The robot model and its simulation files come from [nav2_minimal_turtlebot_simulation](https://github.com/ros-navigation/nav2_minimal_turtlebot_simulation). Navigation is by [Nav2](https://nav2.org), using its default settings apart from the changes explained in `patrol.launch.py`.
 
 Licensed under [Apache 2.0](LICENSE).

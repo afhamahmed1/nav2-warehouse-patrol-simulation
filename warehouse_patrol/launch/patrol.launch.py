@@ -25,6 +25,14 @@ NAV2_CHANGES = {
     # Milliseconds one part of Nav2 waits for another to answer. The default of 20
     # is too short on a busy laptop, and makes the robot give up on its goal.
     'default_server_timeout': '1000',
+    # The robot finds its position by matching laser beams to the map. The forklift is
+    # not on the map, so it can look like a wall and throw the position off. These ignore
+    # beams that do not fit the map, use more beams, and correct the position more often.
+    'laser_model_type': 'likelihood_field_prob',
+    'do_beamskip': 'true',
+    'max_beams': '180',
+    'update_min_d': '0.1',  # metres driven between corrections
+    'update_min_a': '0.1',  # radians turned between corrections
 }
 
 
