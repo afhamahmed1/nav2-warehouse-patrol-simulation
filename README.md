@@ -1,10 +1,10 @@
 # Warehouse Patrol Robot
 
-A simulated robot that patrols a warehouse, avoiding obstacles that are not on its map. Built with ROS 2 Jazzy, Nav2 and Gazebo. No robot or graphics card needed.
+A simulated robot that patrols a warehouse, avoiding a moving forklift and other obstacles that are not on its map. Built with ROS 2 Jazzy, Nav2 and Gazebo. No robot or graphics card needed.
 
 ![The robot driving a lap: Gazebo on the left, the robot's map on the right](docs/demo.gif)
 
-*One lap, sped up. Left: the simulated warehouse. Right: what the robot knows, with its planned path in green and laser readings in red.*
+*One lap, sped up. Left: the simulated warehouse, with the moving forklift in yellow. Right: what the robot knows, with its planned path in green and laser readings in red.*
 
 ## Run it
 
@@ -23,11 +23,17 @@ Other commands:
 |---|---|
 | `docker compose run --rm headless` | Runs one lap with no window |
 | `docker compose run --rm headless laps:=3` | Runs three laps |
+| `docker compose run --rm headless forklift:=false` | Keeps the forklift parked |
 | `docker compose run --rm test` | Runs the fast tests, without the simulator |
 
 Look for the line starting `Reached`. Nav2 often prints red errors after it, while shutting down. You can ignore those.
 
-Each run writes `results/patrol.csv`, replacing the last one. Add `results:=results/my_run.csv` to the end of the command to keep a separate file.
+Each run saves two files, replacing the last ones:
+
+- `results/patrol.csv`: the result, time, distance driven and nearest obstacle for each trip. A trip is marked `bumped`, not `reached`, if the robot got close enough to touch something.
+- `results/patrol.svg`: a picture of where the robot drove, with failed trips in red
+
+Add `results:=results/my_run.csv` to the end of the command to keep a separate copy.
 
 ## How it works
 
@@ -40,16 +46,20 @@ flowchart LR
     map --> nav2
     world -->|laser and wheel data| nav2
     nav2 -->|wheel speeds| world
-    patrol --> csv[patrol.csv]
+    layout --> forklift[forklift.py]
+    forklift -->|where to drive| world
+    patrol --> files[patrol.csv and patrol.svg]
 ```
 
 - `patrol.py` sends the robot to each waypoint, cancels any trip that takes too long, and records the result.
+- `mission.py` decides what happens after a failure. One failed waypoint is skipped. After two in a row, counting bumps, the robot returns to its starting point and the patrol ends.
 - Nav2 works out where the robot is, plans a path and drives it.
-- `build_world.py` makes the simulated warehouse and the robot's map from one file, so they always match. The orange boxes are left off the map on purpose, so the robot has to spot them with its laser.
+- `build_world.py` makes the simulated warehouse and the robot's map from one file, so they always match. The orange boxes and the yellow forklift are left off the map on purpose, so the robot has to spot them with its laser.
+- `forklift.py` drives the forklift back and forth across the robot's route. It stops when the robot is right in front of it, like a real one with a safety sensor.
 
 ## Change it
 
-- **Route:** edit `warehouse_patrol/config/route.yaml` and run again.
+- **Route and failure limit:** edit `warehouse_patrol/config/route.yaml` and run again.
 - **Warehouse:** edit `warehouse_patrol/config/layout.yaml`, then rebuild the world and map:
 
   ```
@@ -60,20 +70,44 @@ Python and config edits take effect on the next run. Run `docker compose build` 
 
 ## Results
 
-Two laps on 4 CPU cores with no graphics card. The robot reached 10 of 10 waypoints:
+Four laps with the forklift moving, limited to about 2 CPU cores and no graphics card. The robot reached 20 of 20 waypoints without a bump:
 
-| Waypoint | Lap 1 | Lap 2 |
+| Waypoint | Reached | Average time | Slowest | Closest to an obstacle |
+|---|---|---|---|---|
+| loading_bay | 4 of 4 | 19.9 s | 21.4 s | 0.75 m |
+| aisle_1 | 4 of 4 | 13.4 s | 13.5 s | 0.33 m |
+| aisle_2 | 4 of 4 | 24.0 s | 28.8 s | 0.36 m |
+| packing_area | 4 of 4 | 15.3 s | 15.5 s | 0.63 m |
+| dock | 4 of 4 | 34.9 s | 35.0 s | 0.76 m |
+
+![A map of the warehouse with the robot's route drawn in green over four laps](docs/route.svg)
+
+*The route picture from those four laps. The yellow strip is the forklift's track. In some laps the robot went the other way around the shelves to avoid it.*
+
+Times are in simulated seconds. "Closest" is measured from the laser. The robot's corners are 0.19 m from it. Four laps is too few to say how reliable the robot is. See [docs/TASKS.md](docs/TASKS.md) for the planned 50-lap test.
+
+### Finding a hidden position error
+
+After the forklift was added, a test failed because the robot thought it was inside a shelf. The forklift is not on the map, so its side was probably being matched to a wall. The fix was to ignore laser beams that do not fit the map, use more beams and correct the position more often.
+
+Comparing the robot's estimate with its true position in the simulator, over four laps each:
+
+| | Nav2's default position settings | This project |
 |---|---|---|
-| loading_bay | 21.6 s | 19.4 s |
-| aisle_1 | 13.3 s | 13.7 s |
-| aisle_2 | 20.4 s | 20.8 s |
-| packing_area | 15.1 s | 14.8 s |
-| dock | 32.2 s | 31.9 s |
+| Largest error | 0.46 m | 0.11 m |
+| Time more than 0.2 m off | 6.3% | 0% |
 
-Times are in simulated seconds. Two laps is too few to say how reliable it is. See [docs/TASKS.md](docs/TASKS.md) for the planned 50-run test.
+### Why the forklift stops for the robot
+
+On a harder route that runs along the forklift's track, the robot reached 15 of 15 waypoints. With the forklift's safety stop turned off, it managed 7 of 15. After the first bump, its position estimate was typically 3 m off and never recovered.
+
+### Known limitations
+
+- `reached` means the robot *believes* it arrived. If its position estimate is wrong, the result can be wrong too.
+- A robot that gets badly lost does not find itself again.
 
 ## Credits
 
-The robot model and its simulation files come from [nav2_minimal_turtlebot_simulation](https://github.com/ros-navigation/nav2_minimal_turtlebot_simulation). Navigation is by [Nav2](https://nav2.org), using its default settings apart from the change noted in `patrol.launch.py`.
+The robot model and its simulation files come from [nav2_minimal_turtlebot_simulation](https://github.com/ros-navigation/nav2_minimal_turtlebot_simulation). Navigation is by [Nav2](https://nav2.org), using its default settings apart from the changes explained in `patrol.launch.py`.
 
 Licensed under [Apache 2.0](LICENSE).

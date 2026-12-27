@@ -49,6 +49,7 @@ WORLD = """<?xml version="1.0"?>
       </link>
     </model>
 {boxes}
+{forklift}
   </world>
 </sdf>
 """
@@ -67,9 +68,48 @@ BOX = """    <model name="{name}">
       </link>
     </model>"""
 
+# The forklift slides along an invisible rail. forklift.py tells it where to be.
+FORKLIFT = """    <model name="forklift">
+      <pose>{x} {y_min} {z} 0 0 0</pose>
+      <link name="body">
+        <inertial>
+          <mass>100</mass>
+          <inertia><ixx>10</ixx><iyy>10</iyy><izz>10</izz></inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>{length} {width} {height}</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>{length} {width} {height}</size></box></geometry>
+          <material><ambient>{colour}</ambient><diffuse>{colour}</diffuse></material>
+        </visual>
+      </link>
+      <joint name="rail" type="prismatic">
+        <parent>world</parent>
+        <child>body</child>
+        <axis>
+          <xyz>0 1 0</xyz>
+          <limit><lower>0</lower><upper>{distance}</upper></limit>
+        </axis>
+      </joint>
+      <plugin filename="gz-sim-joint-position-controller-system"
+              name="gz::sim::systems::JointPositionController">
+        <joint_name>rail</joint_name>
+        <topic>/forklift/position</topic>
+        <use_velocity_commands>true</use_velocity_commands>
+        <cmd_max>{top_speed}</cmd_max>
+      </plugin>
+    </model>"""
+
 WALL_COLOUR = '0.8 0.8 0.75 1'
 SHELF_COLOUR = '0.15 0.35 0.65 1'
 SURPRISE_COLOUR = '0.85 0.45 0.1 1'
+FORKLIFT_COLOUR = '0.95 0.8 0.1 1'
+
+
+def load_layout(path):
+    """Read config/layout.yaml."""
+    return yaml.safe_load(Path(path).read_text())
 
 
 def make_walls(layout):
@@ -99,7 +139,15 @@ def make_world(layout):
         for group, colour in groups
         for box in group
     ]
-    return WORLD.format(boxes='\n'.join(boxes))
+    lift = layout['forklift']
+    forklift = FORKLIFT.format(
+        **lift,
+        z=lift['height'] / 2 + 0.02,  # just off the floor, so it does not drag
+        distance=lift['y_max'] - lift['y_min'],
+        top_speed=round(lift['speed'] * 1.1, 3),  # a little extra, so it can keep up
+        colour=FORKLIFT_COLOUR,
+    )
+    return WORLD.format(boxes='\n'.join(boxes), forklift=forklift)
 
 
 def make_map(layout):
@@ -145,7 +193,7 @@ def main():
     layout_file = package / 'config' / 'layout.yaml'
     if not layout_file.exists():
         raise SystemExit('Run this from the package folder (the one with config/ in it)')
-    layout = yaml.safe_load(layout_file.read_text())
+    layout = load_layout(layout_file)
     (package / 'worlds' / 'warehouse.sdf').write_text(make_world(layout))
     write_map(*make_map(layout), package / 'maps')
     print('Wrote worlds/warehouse.sdf and maps/warehouse.pgm')
